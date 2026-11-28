@@ -400,6 +400,8 @@ W1_TOP_COPY = {
     "/cd-vs-high-yield-savings/": "Get one email a week when CD and savings rates move.",
     "/cd-vs-money-market-fund/": "Get one email a week with new money market yields and what moved in CDs.",
     "/marcus-vs-bread-savings-cd/": "Get one email a week when CD rates at Marcus, Bread Savings and other banks move.",
+    "/everbank-vs-marcus-cd/": "Get one email a week when CD rates at EverBank, Marcus and other banks move.",
+    "/bread-savings-vs-everbank-cd/": "Get one email a week when CD rates at Bread Savings, EverBank and other banks move.",
 }
 
 def newsletter_top(path):
@@ -457,6 +459,8 @@ COMPARE = [("/usdc-vs-high-yield-savings/", "USDC vs high-yield savings"), ("/be
            ("/cd-vs-high-yield-savings/", "CD vs high-yield savings"),
            ("/cd-vs-money-market-fund/", "CD vs money market fund"),
            ("/marcus-vs-bread-savings-cd/", "Marcus vs Bread Savings CD rates"),
+           ("/everbank-vs-marcus-cd/", "EverBank vs Marcus CD rates"),
+           ("/bread-savings-vs-everbank-cd/", "Bread Savings vs EverBank CD rates"),
            ("/rate-changes/", "What moved this week")]
 def related(here):
     return ('<div class="box rel"><b>Compare:</b> ' + "".join(f'<a href="{p}">{e(l)}</a>' for p, l in COMPARE if p != here) + '</div>')
@@ -3240,7 +3244,7 @@ _cd_body = (
     + "</ul>"
     "<h2>Which one fits</h2><ul>"
     '<li><b>You may need the money on any day:</b> <a href="/savings/">savings</a> or a <a href="/money-market/">money market fund</a> is built for that. Side by side: <a href="/cd-vs-money-market-fund/">CD vs money market fund</a>.</li>'
-    "<li><b>You can leave it until a set date and want a rate that won't change:</b> that's what a CD does. Bank vs bank: <a href=\"/marcus-vs-bread-savings-cd/\">Marcus vs Bread Savings CD rates</a>.</li>"
+    "<li><b>You can leave it until a set date and want a rate that won't change:</b> that's what a CD does. Bank vs bank: <a href=\"/marcus-vs-bread-savings-cd/\">Marcus vs Bread Savings</a>, <a href=\"/everbank-vs-marcus-cd/\">EverBank vs Marcus</a> and <a href=\"/bread-savings-vs-everbank-cd/\">Bread Savings vs EverBank</a> CD rates.</li>"
     '<li><b>You pay state income tax and can hold to a date:</b> compare <a href="/treasury-bills/">T-bill auction rates</a> too, since T-bill interest skips state tax.</li>'
     "</ul></div>"
     + faq_block(_cd_faqs)
@@ -3768,6 +3772,193 @@ page("/marcus-vs-bread-savings-cd/",
      + (f"Marcus wins at 1 year ({_mb_m[12]['rate']:.2f}% vs {_mb_b[12]['rate']:.2f}%). " if 12 in _mb_mwin else "")
      + "Rates by term, minimums and early withdrawal penalties.",
      _mb_body, h1="Marcus vs Bread Savings CD rates: which pays more?", faqs=_mb_faqs)
+
+# ---- EverBank vs Marcus CD and Bread Savings vs EverBank CD (added 2026-11-28 daily build) ----
+# Every rate, minimum, penalty and date comes from the cd_seed.csv rows above (read Nov 23, 2026; Marcus as_of Nov 23,
+# EverBank as_of Nov 20) plus the EverBank Performance Savings row in rates_seed.csv; no figures are typed in here.
+# Non-rate wording reuses facts already on /cd-rates/ (Marcus compounding and 10-day guarantee; Bread $1,000,000
+# per-account maximum; EverBank renewals from the notes column; EverBank penalty not on its CD page).
+_BV_SHORT = {"Marcus by Goldman Sachs": "Marcus", "Bread Savings": "Bread Savings", "EverBank": "EverBank"}
+_BV_PROD = {"Marcus by Goldman Sachs": "Marcus High-Yield CD", "Bread Savings": "Bread Savings CD", "EverBank": "EverBank Performance CD"}
+_BV_FACT = {
+    "Marcus by Goldman Sachs": "Marcus compounds daily and credits interest monthly. If its rate for your term rises within 10 days of opening, you get the higher rate.",
+    "Bread Savings": "Bread takes up to $1,000,000 per CD account.",
+    "EverBank": "EverBank's 7-, 13- and 25-month CDs renew into 6-, 12- and 24-month CDs at maturity.",
+}
+_BV_SAV = {"EverBank": "EverBank Performance Savings", "Marcus by Goldman Sachs": "Marcus by Goldman Sachs Online Savings"}
+def _bv_date(r):
+    return f"as of {_cd_d(r['as_of'])}" if r["as_of"] else f"checked {_cd_d(r['fetched_at'])}"
+def _bv_days(r):
+    m = re.search(r"(\d+) days simple interest", r.get("early_withdrawal") or "")
+    return int(m.group(1)) if m else None
+def _bv_cd_page(slug, A, B):
+    """Bank-vs-bank CD page for banks A and B (title order). Every figure is read from CD rows at build time."""
+    sa, sb = _BV_SHORT[A], _BV_SHORT[B]
+    da = {r["months"]: r for r in CD if r["bank"] == A}
+    db = {r["months"]: r for r in CD if r["bank"] == B}
+    both = sorted(set(da) & set(db))
+    if not both:
+        raise SystemExit(f"{slug}: no shared {sa}/{sb} CD terms in cd_seed.csv")
+    only_a, only_b = sorted(set(da) - set(db)), sorted(set(db) - set(da))
+    awin = [mo for mo in both if da[mo]["rate"] > db[mo]["rate"]]
+    bwin = [mo for mo in both if db[mo]["rate"] > da[mo]["rate"]]
+    tie = [mo for mo in both if da[mo]["rate"] == db[mo]["rate"]]
+    ahi, ahi_t = _mb_hi(da); bhi, bhi_t = _mb_hi(db)
+    # leader = bank with more wins at shared terms (ties: higher top rate)
+    if (len(awin), ahi) >= (len(bwin), bhi):
+        W, L, dw, dl, sw, sl, wwin, lwin = A, B, da, db, sa, sb, awin, bwin
+    else:
+        W, L, dw, dl, sw, sl, wwin, lwin = B, A, db, da, sb, sa, bwin, awin
+    whi, whi_t = _mb_hi(dw); lhi, lhi_t = _mb_hi(dl)
+    gaps = {mo: dw[mo]["rate"] - dl[mo]["rate"] for mo in both}
+    big = max(both, key=lambda mo: (abs(gaps[mo]), mo))
+    close = min(both, key=lambda mo: (abs(gaps[mo]), mo))
+    def vs(mo, x, y): return f"{x[mo]['rate']:.2f}% vs {y[mo]['rate']:.2f}%"
+    lead = [f"{sw} pays up to {whi:.2f}% APY {_mb_where(whi_t)}, and {sl} pays up to {lhi:.2f}% {_mb_where(lhi_t)}."]
+    if wwin and not lwin and not tie:
+        lead.append(f"{sw} pays more at all {len(both)} terms both banks offer.")
+        lead.append(f"The closest is {_mb_short(close)} ({vs(close, dw, dl)}); the widest is {_mb_short(big)} ({vs(big, dw, dl)}).")
+    else:
+        lead.append(f"{sw} pays more at {len(wwin)} of the {len(both)} terms both banks offer.")
+        if lwin:
+            lead.append(f"{sl} pays more at " + _cd_join([f"{_mb_short(mo)} ({vs(mo, dl, dw)})" for mo in lwin]) + ".")
+        if tie:
+            lead.append("They pay the same at " + _cd_join([_mb_short(mo) for mo in tie]) + ".")
+    lead = " ".join(lead)
+    ra0, rb0 = next(iter(da.values())), next(iter(db.values()))
+    dates_txt = f"{sa} APYs {_bv_date(ra0)}; {sb} APYs {_bv_date(rb0)}"
+    def row(mo):
+        a, b = da.get(mo), db.get(mo)
+        ac = f'{a["rate"]:.2f}%' if a else "n/a"
+        bc = f'{b["rate"]:.2f}%' if b else "n/a"
+        if a and b:
+            g = a["rate"] - b["rate"]
+            hi = sa if g > 0 else (sb if g < 0 else "Same")
+            gap = f"{abs(g):.2f} pts ({dollars(abs(g))})" if g else "Even"
+        else:
+            hi, gap = (f"{sa} only" if a else f"{sb} only"), "n/a"
+        return f'<tr><td>{e(_mb_lab(mo))}</td><td class="apy">{ac}</td><td class="apy">{bc}</td><td>{e(hi)}</td><td>{e(gap)}</td></tr>'
+    terms = sorted(set(da) | set(db))
+    tbl = (f'<div class="tw"><table><thead><tr><th>Term</th><th>{e(sa)} APY</th><th>{e(sb)} APY</th><th>Pays more</th>'
+           '<th>Gap (a year on $10,000)</th></tr></thead><tbody>' + "".join(row(mo) for mo in terms) + "</tbody></table></div>"
+           + f'<p class="foot-n">{e(dates_txt)}, from each bank\'s CD page. Rates change; confirm on the bank\'s page before you open a CD. '
+           "The gap column is the extra interest for one year on $10,000. Not financial advice.</p>")
+    def pen_txt(d):
+        g = _mb_pen_groups(d)
+        if len(g) == 1: return g[0][0][0].upper() + g[0][0][1:]
+        return "; ".join(f"{p[0].upper() + p[1:]} ({_mb_short(ts[0])}" + (f" to {_mb_short(ts[-1])})" if len(ts) > 1 else ")") for p, ts in g)
+    def pen_sentence(bank, d):
+        s = _BV_SHORT[bank]
+        if bank == "Marcus by Goldman Sachs": return "Marcus charges a penalty and lists the amount in its CD FAQs."
+        if all(not (r.get("early_withdrawal") or "").strip() for r in d.values()):
+            return f"{s}'s CD page doesn't list the penalty; confirm it with {s} before you open a CD."
+        p = pen_txt(d)
+        out = f"{s} charges {p[0].lower() + p[1:]}."
+        r12 = d.get(12)
+        if r12 and _bv_days(r12):
+            out += (f" Breaking its 1-year CD costs about ${10000 * r12['rate'] / 100 * _bv_days(r12) / 365:,.0f} on $10,000 "
+                    f"at {r12['rate']:.2f}% ({_bv_days(r12)} days of simple interest).")
+        return out
+    def mins(d): return next(iter(d.values()))["min_deposit"]
+    def minval(d): return float(re.sub(r"[^\d.]", "", mins(d)) or 0)
+    def url(d): return next(iter(d.values()))["source_url"]
+    tbl2 = ('<div class="tw"><table><thead><tr><th>Bank</th><th>Minimum deposit</th><th>Early withdrawal penalty</th><th>Terms</th><th>Source</th></tr></thead><tbody>'
+            + "".join(f'<tr><td>{e(_BV_PROD[bk])}</td><td>{e(mins(d))}</td><td>{e(pen_txt(d))}</td>'
+                      f'<td>{e(_mb_short(min(d)))} to {e(_mb_short(max(d)))}</td><td><a href="{e(url(d))}" rel="nofollow">{e(_BV_SHORT[bk])} CD page</a></td></tr>'
+                      for bk, d in ((A, da), (B, db)))
+            + "</tbody></table></div>")
+    lo_bank, lo_d, hi_bank, hi_d = (A, da, B, db) if minval(da) <= minval(db) else (B, db, A, da)
+    # savings at the same bank (rates_seed.csv), when a pair bank's savings row is in SHOWN
+    sav_bits = []
+    for bk, d in ((A, da), (B, db)):
+        sr = get(_BV_SAV.get(bk, ""))
+        if sr and sr["rate"] is not None:
+            below = [mo for mo in d if d[mo]["rate"] < sr["rate"]]
+            if len(below) * 2 > len(d):
+                sav_bits.append(f"{_BV_SHORT[bk]}'s savings account pays {sr['rate']:.2f}% APY (checked {_cd_d(sr['fetched_at'])}), more than "
+                                f"{len(below)} of its {len(d)} CD terms. That savings rate can change any day; a CD rate is fixed once you fund it.")
+    extra = ([f"{sa} also offers " + _cd_join([f"a {_mb_lab(mo)} CD at {da[mo]['rate']:.2f}%" for mo in only_a]) + "."] if only_a else []) \
+          + ([f"{sb} also offers " + _cd_join([f"a {_mb_lab(mo)} CD at {db[mo]['rate']:.2f}%" for mo in only_b]) + "."] if only_b else [])
+    renew = [f"{_BV_SHORT[bk]}'s {_mb_lab(mo)} CD renews into a {m.group(1)} CD at maturity."
+             for bk, d in ((A, da), (B, db)) for mo in sorted(d)
+             for m in [re.search(r"Renews into an? ([\w-]+) CD at maturity", d[mo]["notes"] or "")] if m]
+    w12 = 12 in both
+    faqs = [
+        (f"Does {sa} or {sb} pay more on CDs?", lead),
+        ("Which bank pays more on a 1-year CD?",
+         (f"{sa} pays {da[12]['rate']:.2f}% APY on its 1-year CD and {sb} pays {db[12]['rate']:.2f}%. "
+          f"On $10,000 that's a gap of about {dollars(abs(gaps[12]))} a year."
+          + (f" EverBank also has a 13-month CD at {(da if A == 'EverBank' else db)[13]['rate']:.2f}%." if "EverBank" in (A, B) and 13 in (da if A == "EverBank" else db) else ""))
+         if w12 else "Check each bank's CD page for its 1-year rate."),
+        ("What's the minimum deposit?",
+         f"{sa} needs {mins(da)} to open a CD. {sb} needs {mins(db)}" + (" in a single deposit." if B == "Bread Savings" else ".")),
+        ("What does it cost to cash out a CD early?", pen_sentence(A, da) + " " + pen_sentence(B, db)),
+        (f"Are {sa} and {sb} CDs FDIC-insured?",
+         "Yes. Both are FDIC member banks, and CDs are insured up to $250,000 per depositor, per bank, per ownership category. "
+         "Money at two different banks counts toward two separate limits."),
+    ]
+    fits = []
+    if wwin and not lwin:
+        fits.append(f"<li><b>You want the higher rate at a term both banks offer:</b> {e(sw)}, at {'every one' if len(wwin) == len(both) else len(wwin)} of the {len(both)} shared terms, "
+                    f"from {e(_mb_short(both[0]))} to {e(_mb_short(both[-1]))}.</li>")
+    else:
+        fits.append(f"<li><b>You want the higher rate at most terms:</b> {e(sw)}, at {len(wwin)} of {len(both)} shared terms.</li>")
+        if lwin: fits.append(f"<li><b>You want a {e(_cd_join([_mb_short(mo) for mo in lwin]))} CD:</b> {e(sl)} pays more there.</li>")
+    if minval(da) != minval(db):
+        fits.append(f"<li><b>You have less than {e(mins(hi_d))}:</b> {e(_BV_SHORT[lo_bank])}, with its {e(mins(lo_d))} minimum.</li>")
+    for bk, only, d in ((A, only_a, da), (B, only_b, db)):
+        if only:
+            top = max(only, key=lambda mo: (d[mo]["rate"], -mo))
+            fits.append(f"<li><b>You want a term the other bank doesn't offer:</b> {e(_BV_SHORT[bk])} has a {e(_mb_lab(only[0]))} CD at {d[only[0]]['rate']:.2f}%.</li>"
+                        if len(only) == 1 else
+                        f"<li><b>You want a term the other bank doesn't offer:</b> {e(_BV_SHORT[bk])} has {e(_cd_join([_mb_short(mo) for mo in only]))}; "
+                        f"the best is the {e(_mb_lab(top))} CD at {d[top]['rate']:.2f}%.</li>")
+    body = (
+        '<div class="prose">'
+        f'<p class="lead">{e(lead)}</p>'
+        f'<p class="upd">Rates checked {_cd_upd} &middot; {len(both)} terms both banks offer</p>'
+        f"<p>{e(dates_txt)}. Confirm the current rate on the bank's page before you open a CD. Not financial advice.</p>"
+        f"<h2>{e(sa)} vs {e(sb)} CD rates by term</h2></div>"
+        + tbl
+        + '<div class="prose">'
+        + f"<p>The biggest gap is at {_mb_short(big)}: {dw[big]['rate']:.2f}% at {e(sw)} vs {dl[big]['rate']:.2f}% at {e(sl)}. "
+        + f"That's about {dollars(abs(gaps[big]))} a year on $10,000 and {dollars(abs(gaps[big]), 50000)} on $50,000.</p>"
+        + (f"<p>{e(' '.join(extra))}</p>" if extra else "")
+        + "".join(f"<p>{e(s)}</p>" for s in sav_bits)
+        + "<h2>Minimums, penalties and sources</h2></div>"
+        + tbl2
+        + '<div class="prose">'
+        "<h2>Other differences</h2><ul>"
+        + f"<li><b>Minimum:</b> {e(sa)} asks for {e(mins(da))}. {e(sb)} asks for {e(mins(db))}.</li>"
+        + "".join(f"<li><b>{e(_BV_SHORT[bk])}:</b> {e(_BV_FACT[bk])}</li>" for bk in (A, B))
+        + f"<li><b>Early withdrawal:</b> {e(pen_sentence(A, da))} {e(pen_sentence(B, db))}</li>"
+        + "<li><b>Insurance:</b> both are FDIC member banks. CDs are insured up to $250,000 per depositor, per bank, per ownership category "
+        '(<a href="https://www.fdic.gov/resources/deposit-insurance" rel="nofollow noopener">FDIC</a>).</li></ul>'
+        + "<h2>Which one fits</h2><ul>" + "".join(fits) + "</ul>"
+        + '<p>More: <a href="/cd-rates/">CD rates this week</a>, <a href="/marcus-vs-bread-savings-cd/">Marcus vs Bread Savings CD rates</a>, '
+        + "".join(f'<a href="{p}">{e(l)}</a>, ' for p, l in (("/everbank-vs-marcus-cd/", "EverBank vs Marcus CD rates"),
+                                                         ("/bread-savings-vs-everbank-cd/", "Bread Savings vs EverBank CD rates")) if p != slug)
+        + '<a href="/cds-vs-t-bills/">CDs vs T-bills</a> and <a href="/cd-vs-high-yield-savings/">CD vs high-yield savings</a>.</p>'
+        "</div>"
+        + faq_block(faqs)
+        + f'<div class="prose"><p>Sources: <a href="{e(url(da))}" rel="nofollow">{e(sa)} CD page</a>, <a href="{e(url(db))}" rel="nofollow">{e(sb)} CD page</a>'
+        + "".join(f', <a href="{e(get(_BV_SAV[bk])["source_url"])}" rel="nofollow">{e(_BV_SHORT[bk])} savings page</a>'
+                  for bk in (A, B) if bk in _BV_SAV and get(_BV_SAV[bk]) and any(s.startswith(_BV_SHORT[bk] + "'s savings") for s in sav_bits))
+        + f" (CD pages checked {_cd_upd}"
+        + "".join(f"; {_BV_SHORT[bk]} savings page checked {_cd_d(get(_BV_SAV[bk])['fetched_at'])}"
+                  for bk in (A, B) if bk in _BV_SAV and get(_BV_SAV[bk]) and any(s.startswith(_BV_SHORT[bk] + "'s savings") for s in sav_bits))
+        + "). Published by Sparta Labs. Not financial advice.</p></div>"
+        + related(slug) + RISK_EXPLAINER + NEWSLETTER
+    )
+    title_h1 = f"{sa} vs {sb} CD rates: which pays more?"
+    page(slug, f"{title_h1} ({MONTH}) | {BRAND}",
+         f"{sw} CDs pay up to {whi:.2f}% APY and {sl} up to {lhi:.2f}%. "
+         + (f"{sw} pays more at all {len(both)} shared terms. " if wwin and not lwin and not tie else "")
+         + "Rates by term, minimums and early withdrawal penalties.",
+         body, h1=title_h1, faqs=faqs)
+    return dict(lead=lead, both=both, wwin=wwin, lwin=lwin, big=big, close=close, gaps=gaps, sav=sav_bits, extra=extra, fits=fits, faqs=faqs)
+_BV_EM = _bv_cd_page("/everbank-vs-marcus-cd/", "EverBank", "Marcus by Goldman Sachs")
+_BV_BE = _bv_cd_page("/bread-savings-vs-everbank-cd/", "Bread Savings", "EverBank")
 
 # About / Disclosures
 srcs = sorted({re.sub(r"^https?://([^/]+).*", r"\1", r["source_url"]) for r in SHOWN})
