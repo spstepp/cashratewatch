@@ -402,6 +402,9 @@ W1_TOP_COPY = {
     "/marcus-vs-bread-savings-cd/": "Get one email a week when CD rates at Marcus, Bread Savings and other banks move.",
     "/everbank-vs-marcus-cd/": "Get one email a week when CD rates at EverBank, Marcus and other banks move.",
     "/bread-savings-vs-everbank-cd/": "Get one email a week when CD rates at Bread Savings, EverBank and other banks move.",
+    "/amex-vs-ally-savings/": "Get one email a week when online savings rates like these change.",
+    "/capital-one-vs-marcus-savings/": "Get one email a week when online savings rates like these change.",
+    "/amex-vs-capital-one-savings/": "Get one email a week when online savings rates like these change.",
 }
 
 def newsletter_top(path):
@@ -461,6 +464,9 @@ COMPARE = [("/usdc-vs-high-yield-savings/", "USDC vs high-yield savings"), ("/be
            ("/marcus-vs-bread-savings-cd/", "Marcus vs Bread Savings CD rates"),
            ("/everbank-vs-marcus-cd/", "EverBank vs Marcus CD rates"),
            ("/bread-savings-vs-everbank-cd/", "Bread Savings vs EverBank CD rates"),
+           ("/amex-vs-ally-savings/", "Amex vs Ally savings"),
+           ("/capital-one-vs-marcus-savings/", "Capital One vs Marcus savings"),
+           ("/amex-vs-capital-one-savings/", "Amex vs Capital One savings"),
            ("/rate-changes/", "What moved this week")]
 def related(here):
     return ('<div class="box rel"><b>Compare:</b> ' + "".join(f'<a href="{p}">{e(l)}</a>' for p, l in COMPARE if p != here) + '</div>')
@@ -651,7 +657,8 @@ for path, cat, h1, title, intro in CATS:
         ]
     if path == "/savings/":
         extra_rel = ('<div class="prose"><p>If you can leave the money until a set date, compare <a href="/cd-rates/">this week\'s CD and fixed-term APYs</a>.</p>'
-                     '<p>Related: <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs ongoing rate</a>.</p></div>')
+                     '<p>Related: <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs ongoing rate</a>.</p>'
+                     '<p>Bank vs bank: <a href="/amex-vs-ally-savings/">Amex vs Ally</a>, <a href="/capital-one-vs-marcus-savings/">Capital One vs Marcus</a> and <a href="/amex-vs-capital-one-savings/">Amex vs Capital One</a> savings.</p></div>')
     elif path == "/money-market/":
         extra_rel = ('<div class="prose"><p>Related: <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a> and the <a href="/best-money-market-funds/">Vanguard vs Schwab vs Fidelity hub</a>.</p></div>')
     elif path == "/treasury-bills/":
@@ -3959,6 +3966,132 @@ def _bv_cd_page(slug, A, B):
     return dict(lead=lead, both=both, wwin=wwin, lwin=lwin, big=big, close=close, gaps=gaps, sav=sav_bits, extra=extra, fits=fits, faqs=faqs)
 _BV_EM = _bv_cd_page("/everbank-vs-marcus-cd/", "EverBank", "Marcus by Goldman Sachs")
 _BV_BE = _bv_cd_page("/bread-savings-vs-everbank-cd/", "Bread Savings", "EverBank")
+
+# ---- Amex vs Ally, Capital One vs Marcus and Amex vs Capital One savings (added 2026-11-29 daily build) ----
+# Rates and as-of dates come from rates_seed.csv rows at build time (weekly refresh updates them); the CD figure comes
+# from the cd_seed.csv rows above. Non-rate facts read on each bank's savings page Nov 29, 2026 (Ally support hours from
+# the Nov 22 read): Amex (no minimum to open, avoid fees or earn the APY; no monthly fees; 24/7 phone support; CDs up to
+# five years; transfers after 7 pm ET or on non-business days start the next business day; American Express National Bank).
+# Capital One (no fees to open or maintain; no minimum; same rate on the whole balance; interest accrues daily, compounds
+# monthly; withdraw online or at a branch, not by ATM; branches and Cafes; several savings accounts; automatic savings;
+# up to 10 payable-on-death beneficiaries; phone 7 days, 8 am to 11 pm ET; Discover deposits count for FDIC limits).
+# Marcus (no fees, no minimum deposit; same-day transfers of $100,000 or less by 12 pm ET on a business day; no withdrawal
+# limit; 24/7 contact center; referral boost 1.00% for 3 months, up to 5 friends; maximum balance limits apply).
+# Ally (no monthly maintenance fees or minimum balance; 10 withdrawals per statement cycle; buckets, recurring transfers,
+# round ups; interest compounded daily; 24/7 call, chat or email).
+_BB = {
+    "amex": dict(row="American Express High Yield Savings", short="Amex", col="American Express High Yield Savings",
+                 fees="None", minimum="None to open, avoid fees or earn the APY", support="24/7 by phone",
+                 access="Online and by phone", moves="Transfers asked for after 7 pm ET or on non-business days start the next business day",
+                 features="CDs up to five years at the same bank", src="American Express savings page"),
+    "ally": dict(row="Ally Online Savings", short="Ally", col="Ally Online Savings",
+                 fees="No monthly maintenance fees", minimum="None", support="24/7 call, chat or email",
+                 access="Online only", moves="Limit of 10 withdrawals per statement cycle",
+                 features="Savings buckets, recurring transfers and round ups; interest compounded daily", src="Ally Bank savings page"),
+    "capone": dict(row="Capital One 360 Performance Savings", short="Capital One", col="Capital One 360 Performance Savings",
+                   fees="No fees to open or maintain", minimum="None", support="Phone 7 days a week, 8 am to 11 pm ET",
+                   access="Online, app, branches and Capital One Caf\u00e9s", moves="Withdraw online or at a branch; no ATM withdrawals from savings",
+                   features="Same rate on the whole balance; several savings accounts for goals; automatic savings rules", src="Capital One 360 Performance Savings page"),
+    "marcus": dict(row="Marcus by Goldman Sachs Online Savings", short="Marcus", col="Marcus Online Savings",
+                   fees="None", minimum="No minimum deposit", support="24/7 contact center",
+                   access="Online only", moves="Same day for $100,000 or less sent by 12 pm ET on a business day; no withdrawal limit",
+                   features="Referral boost of 1.00% for 3 months for you and a friend new to Marcus; maximum balance limits apply", src="Marcus by Goldman Sachs savings page"),
+}
+_bb_cd12 = sorted([r for r in CD if r["months"] == 12], key=lambda r: -r["rate"])
+def _bb_page(slug, ka, kb, h1, fits, faqs_extra, cd_note=""):
+    A, B = _BB[ka], _BB[kb]
+    ra, rb = _get_any(A["row"]), _get_any(B["row"])
+    sa, sb = A["short"], B["short"]
+    pts, d10, d50 = _pp_gap(ra, rb)
+    hi = sa if ra["rate"] > rb["rate"] else (sb if rb["rate"] > ra["rate"] else None)
+    rh, rl = (ra, rb) if hi != sb else (rb, ra)
+    lo = (sb if hi == sa else sa) if hi else None
+    lead_rate = (f"{hi} pays {_pp_r(rh)} APY this week and {lo} pays {_pp_r(rl)}." if hi
+                 else f"{sa} and {sb} both pay {_pp_r(ra)} APY this week.")
+    gap_p = (f"<p>On $10,000 for a year, the {pts:.2f}-point gap is about {d10}. On $50,000 it's about {d50}, if rates hold.</p>" if hi
+             else "<p>On $10,000 or $50,000 for a year, the gap is $0. The choice comes down to how you bank.</p>")
+    top_sav = max(ra["rate"], rb["rate"])
+    cd_p = ""
+    if _bb_cd12:
+        c = _bb_cd12[0]
+        cpts = round(c["rate"] - top_sav, 2)
+        cd_p = ("<h2>If you won't need the money for a year</h2>"
+                f"<p>A CD fixes the rate for the term. On our {_cd_d(c['fetched_at'])} CD check, {e(_cd_bn(c['bank']))}'s 1-year CD paid {c['rate']:.2f}% APY"
+                + (f" with a {e(c['min_deposit'])} minimum" if (c.get('min_deposit') or '').strip() else "") + ". "
+                + (f"That's {cpts:.2f} points over {_pp_r(rh)}, about {dollars(cpts)} more on $10,000 over the year if the savings rate holds. " if cpts > 0 else "")
+                + "Taking money out early costs a penalty. " + cd_note
+                + 'Compare every term on <a href="/cd-rates/">CD rates</a> or read <a href="/cd-vs-high-yield-savings/">CD vs high-yield savings</a>.</p>')
+    tbl = ('<div class="tw"><table class="kv"><thead><tr>'
+           f"<th></th><th>{e(A['col'])}</th><th>{e(B['col'])}</th></tr></thead><tbody>"
+           f"<tr><td>APY</td><td>{_pp_r(ra)} (as of {_pp_asof(ra)})</td><td>{_pp_r(rb)} (as of {_pp_asof(rb)})</td></tr>"
+           + "".join(f"<tr><td>{lab}</td><td>{e(A[k])}</td><td>{e(B[k])}</td></tr>" for lab, k in (
+               ("Monthly fees", "fees"), ("Minimum balance", "minimum"), ("Customer support", "support"),
+               ("Where you bank", "access"), ("Withdrawals and transfers", "moves")))
+           + f"<tr><td>Insurance</td><td>{ra['risk']}</td><td>{rb['risk']}</td></tr>"
+           + f"<tr><td>Notable features</td><td>{e(A['features'])}</td><td>{e(B['features'])}</td></tr>"
+           + "</tbody></table></div>")
+    rate_li = (f"<li><b>You want the higher rate between the two:</b> {hi}, at {_pp_r(rh)} vs {_pp_r(rl)} this week.</li>" if hi else "")
+    faqs = ([(f"Is {sa} or {sb} better for savings?", lead_rate + " " + faqs_extra[0])]
+            + faqs_extra[1]
+            + [(f"Do {sa} and {sb} savings rates change?",
+                "Yes. Both are variable and can change after you open the account. We recheck them every week."),
+               (f"Is my money safe at {sa} or {sb}?",
+                "Both are FDIC-insured banks. Coverage is up to the legal limit per depositor, per bank, per ownership category.")])
+    body = ('<div class="prose">'
+            f'<p class="lead">{lead_rate} Both accounts are FDIC-insured, neither charges a monthly fee or needs a minimum balance, and both rates are variable.</p>'
+            "<p>Not financial advice.</p>"
+            f'<p class="upd">Updated {UPD_S}</p>'
+            "<h2>This week's rates</h2></div>"
+            + tbl
+            + '<div class="prose">'
+            "<p>Rates are from each bank's own savings page. Confirm the current APY there before you move money.</p>"
+            + gap_p
+            + "<h2>Which one fits</h2><ul>" + rate_li + "".join(fits)
+            + f'<li><b>You want the most interest:</b> neither tops our table. On our {_PP_ALT_DATE} check, {_pp_alts()}. Before you chase a headline rate, read <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs base rate</a>.</li>'
+            "</ul>"
+            + cd_p
+            + f"<h2>{sa} and {sb} vs a money market fund</h2>"
+            f'<p>If your money will sit for a while, a money market fund at a broker can pay more than either bank. {_pp_vmfxx()}Money funds aren\'t FDIC-insured, though. See <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings vs money market fund</a> for the trade-offs.</p>'
+            "</div>"
+            + faq_block(faqs)
+            + f'<div class="prose"><p>Sources: <a href="{e(ra["source_url"])}" rel="nofollow">{e(A["src"])}</a> and <a href="{e(rb["source_url"])}" rel="nofollow">{e(B["src"])}</a> (terms read Nov 29, 2026); rates from the CashRate Watch {UPD_S} refresh. Published by Sparta Labs. Not financial advice.</p></div>'
+            + related(slug) + RISK_EXPLAINER + NEWSLETTER)
+    desc = ((f"{hi} pays {_pp_r(rh)} APY this week and {lo} pays {_pp_r(rl)}." if hi else f"{sa} and {sb} both pay {_pp_r(ra)} APY this week.")
+            + " Fees, support hours, withdrawal rules and the gap in dollars.")
+    page(slug, f"{h1} ({MONTH}) | {BRAND}", desc, body, h1=h1, faqs=faqs)
+    return dict(lead=lead_rate, hi=hi, pts=pts, d10=d10, d50=d50, cd=cd_p, faqs=faqs)
+
+_BB_AA = _bb_page("/amex-vs-ally-savings/", "amex", "ally", "Amex vs Ally savings: which pays more?",
+    ["<li><b>You like splitting savings into goals:</b> Ally does it with buckets inside one account and pays interest on the whole balance. It also has recurring transfers and round ups.</li>",
+     "<li><b>You move money in and out often:</b> Ally limits savings to 10 withdrawals per statement cycle. For Amex, check its account agreement for any limit.</li>",
+     "<li><b>You want help at any hour:</b> both have 24/7 support. Amex is by phone; Ally offers phone, chat and email.</li>",
+     "<li><b>You may want a CD later:</b> both banks sell CDs. Amex offers terms up to five years.</li>"],
+    ["Ally adds savings buckets and round ups; Amex offers 24/7 phone support and no minimum to earn the APY.",
+     [("Does Ally limit savings withdrawals?", "Yes. Ally says there's a limit of 10 withdrawals per statement cycle on its savings account. It doesn't charge a fee for going over, but it can close the account if it happens more than occasionally."),
+      ("Does Amex High Yield Savings have a minimum?", "No. Amex says there is no minimum balance to open the account, avoid fees, or earn the APY.")]],
+    cd_note="Amex sells CDs up to five years; check its CD page for current rates. ")
+
+_BB_CM = _bb_page("/capital-one-vs-marcus-savings/", "capone", "marcus", "Capital One vs Marcus savings: which pays more?",
+    ["<li><b>You want a branch or in-person help:</b> Capital One has branches and Caf\u00e9s, and you can open the account there. Marcus is online only.</li>",
+     "<li><b>You move large sums quickly:</b> Marcus sends transfers of $100,000 or less the same day if you ask by 12 pm ET on a business day, and it has no withdrawal limit.</li>",
+     "<li><b>You want ATM access:</b> Capital One savings has none; it says to move money to checking first.</li>",
+     "<li><b>You like separate accounts for goals:</b> Capital One lets you open several savings accounts and set automatic savings rules.</li>",
+     "<li><b>You have a friend at Marcus:</b> Marcus says a referral can give you both a 1.00% rate boost for 3 months.</li>",
+     "<li><b>You already bank at Discover:</b> Capital One says Discover Bank deposits opened on or after May 18, 2025 count with your other Capital One deposits for FDIC limits.</li>"],
+    ["Capital One's draw is branches and Caf\u00e9s; Marcus's is same-day transfers and 24/7 support.",
+     [("Can I use an ATM with Capital One 360 Performance Savings?", "Not directly. Capital One says you can withdraw online or at a branch, but to use an ATM you first move the money to a checking account."),
+      ("How fast are Marcus savings transfers?", "Marcus processes transfers of $100,000 or less the same business day, by 5 pm ET, if you request them by 12 pm ET. It has no limit on the number of withdrawals.")]])
+
+_BB_AC = _bb_page("/amex-vs-capital-one-savings/", "amex", "capone", "Amex vs Capital One savings: which pays more?",
+    ["<li><b>You want a branch or in-person help:</b> Capital One has branches and Caf\u00e9s. Amex works online and by phone.</li>",
+     "<li><b>You want to reach someone at 2 am:</b> Amex phone support runs 24/7. Capital One's phone line is open 7 days a week, 8 am to 11 pm ET.</li>",
+     "<li><b>You like separate accounts for goals:</b> Capital One lets you open several savings accounts and set automatic savings rules.</li>",
+     "<li><b>You want ATM access:</b> Capital One savings has none; it says to move money to checking first.</li>",
+     "<li><b>You may want a CD later:</b> both sell CDs. Amex offers terms up to five years.</li>"],
+    ["Capital One has branches and Caf\u00e9s; Amex has 24/7 phone support. Neither charges monthly fees or needs a minimum.",
+     [("Is Amex savings customer service 24/7?", "Yes. Amex says its customer service reps are available around the clock by phone. Capital One's phone line is open 7 days a week, 8 am to 11 pm ET."),
+      ("Can I open a Capital One savings account at a branch?", "Yes. Capital One says you can open 360 Performance Savings at a branch, a Caf\u00e9, online or in its app.")]],
+    cd_note="Amex sells CDs up to five years; check its CD page for current rates. ")
 
 # About / Disclosures
 srcs = sorted({re.sub(r"^https?://([^/]+).*", r"\1", r["source_url"]) for r in SHOWN})
