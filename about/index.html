@@ -41,6 +41,17 @@ footer{margin-top:48px;border-top:1px solid var(--line);padding:20px 0 34px;colo
 .rel{font-size:.95rem}.rel a{display:inline-block;padding:4px 0;margin-right:14px}
 table.kv th{text-transform:none;font-size:.85rem;letter-spacing:0;white-space:normal}table.kv td,table.kv th{min-width:110px}
 @media(max-width:640px){.box.nl{margin-left:-16px;margin-right:-16px;border-radius:0;border-left:0;border-right:0}.top .wrap{padding:8px 12px}nav{width:100%;justify-content:space-between;gap:0}nav a{font-size:.86rem;padding:0 4px}.nl-full{display:none}.nl-short{display:inline}th,td{padding:8px 7px;font-size:.88rem}.hide-sm{display:none}table.kv td,table.kv th{min-width:0}}
+
+/* a11y-2026-11-30: 44px tap targets and :focus-visible ring. Remove this block to revert. */
+.logo,nav a,footer>.wrap>a,.rel a,button,.nl button{min-height:44px;min-width:44px;box-sizing:border-box}
+.logo{padding:0 8px;margin-left:-8px}
+nav a{justify-content:center}
+footer>.wrap>a,.rel a{display:inline-flex;align-items:center;justify-content:center;padding:0 8px;margin:0 8px 0 0}
+/* Inline links: padding grows the hit box; matching negative margin keeps line wrap and spacing. */
+p a,li a,dd a,dt a,.lead a,.prose a,.nl-legal a,.foot-n a,td a,th a,figcaption a{padding:14px 10px;margin:-14px -10px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,iframe:focus-visible,[tabindex]:not([tabindex="-1"]):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+a:focus:not(:focus-visible),button:focus:not(:focus-visible),input:focus:not(:focus-visible),select:focus:not(:focus-visible),textarea:focus:not(:focus-visible),summary:focus:not(:focus-visible),[tabindex]:not([tabindex="-1"]):focus:not(:focus-visible){outline:none}
+iframe:focus,iframe:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </style></head><body>
 <header class="top"><div class="wrap"><a class="logo" href="/"><img src="/favicon.svg" alt="">CashRate Watch</a><nav><a href="/savings/">Savings</a><a href="/cd-rates/">CDs</a><a href="/money-market/" aria-label="Money market"><span class="nl-full">Money market</span><span class="nl-short" aria-hidden="true">Money mkt</span></a><a href="/treasury-bills/">T-bills</a><a href="/broker-cash/" aria-label="Broker cash"><span class="nl-full">Broker cash</span><span class="nl-short" aria-hidden="true">Brokers</span></a><a href="/usdc-rewards/">USDC</a></nav></div></header>
 <main class="wrap"><h1>About CashRate Watch</h1><div class="prose"><p class="lead">CashRate Watch answers one question: where should cash sit this week?</p>
