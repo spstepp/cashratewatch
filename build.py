@@ -405,6 +405,9 @@ W1_TOP_COPY = {
     "/amex-vs-ally-savings/": "Get one email a week when online savings rates like these change.",
     "/capital-one-vs-marcus-savings/": "Get one email a week when online savings rates like these change.",
     "/amex-vs-capital-one-savings/": "Get one email a week when online savings rates like these change.",
+    "/synchrony-vs-marcus-savings/": "Get one email a week when online savings rates like these change.",
+    "/synchrony-vs-capital-one-savings/": "Get one email a week when online savings rates like these change.",
+    "/synchrony-vs-amex-savings/": "Get one email a week when online savings rates like these change.",
 }
 
 def newsletter_top(path):
@@ -467,6 +470,9 @@ COMPARE = [("/usdc-vs-high-yield-savings/", "USDC vs high-yield savings"), ("/be
            ("/amex-vs-ally-savings/", "Amex vs Ally savings"),
            ("/capital-one-vs-marcus-savings/", "Capital One vs Marcus savings"),
            ("/amex-vs-capital-one-savings/", "Amex vs Capital One savings"),
+           ("/synchrony-vs-marcus-savings/", "Synchrony vs Marcus savings"),
+           ("/synchrony-vs-capital-one-savings/", "Synchrony vs Capital One savings"),
+           ("/synchrony-vs-amex-savings/", "Synchrony vs Amex savings"),
            ("/rate-changes/", "What moved this week")]
 def related(here):
     return ('<div class="box rel"><b>Compare:</b> ' + "".join(f'<a href="{p}">{e(l)}</a>' for p, l in COMPARE if p != here) + '</div>')
@@ -658,7 +664,8 @@ for path, cat, h1, title, intro in CATS:
     if path == "/savings/":
         extra_rel = ('<div class="prose"><p>If you can leave the money until a set date, compare <a href="/cd-rates/">this week\'s CD and fixed-term APYs</a>.</p>'
                      '<p>Related: <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs ongoing rate</a>.</p>'
-                     '<p>Bank vs bank: <a href="/amex-vs-ally-savings/">Amex vs Ally</a>, <a href="/capital-one-vs-marcus-savings/">Capital One vs Marcus</a> and <a href="/amex-vs-capital-one-savings/">Amex vs Capital One</a> savings.</p></div>')
+                     '<p>Bank vs bank: <a href="/amex-vs-ally-savings/">Amex vs Ally</a>, <a href="/capital-one-vs-marcus-savings/">Capital One vs Marcus</a> and <a href="/amex-vs-capital-one-savings/">Amex vs Capital One</a> savings.</p>'
+                     '<p>Synchrony vs the big names: <a href="/synchrony-vs-marcus-savings/">Synchrony vs Marcus</a>, <a href="/synchrony-vs-capital-one-savings/">Synchrony vs Capital One</a> and <a href="/synchrony-vs-amex-savings/">Synchrony vs Amex</a> savings.</p></div>')
     elif path == "/money-market/":
         extra_rel = ('<div class="prose"><p>Related: <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a> and the <a href="/best-money-market-funds/">Vanguard vs Schwab vs Fidelity hub</a>.</p></div>')
     elif path == "/treasury-bills/":
@@ -2446,8 +2453,8 @@ if _sm_boost:
                      + (", and it needs direct deposit" if _sm_dd else "") + ". Check SoFi's page for how long the boost lasts and the full conditions before you count on it.")
 else:
     _sm_up = None
-    _sm_boost_cell = "No boost in our notes this week"
-    _sm_boost_txt = "Our notes show no SoFi boost this week."
+    _sm_boost_cell = "No boost listed this week"
+    _sm_boost_txt = "SoFi lists no boost this week; check its page before you open."
 _sm_lead_rate = (f"On base rates, {_sm_hi} pays more this week: {_pp_r(_sm_m if _sm_hi == 'Marcus' else _sm_s)} vs {_pp_r(_sm_s if _sm_hi == 'Marcus' else _sm_m)}."
                  if _sm_hi else f"On base rates, they pay the same this week: {_pp_r(_sm_s)}.")
 _sm_faqs = [
@@ -2591,7 +2598,7 @@ _rm_tbl = (
     "</tr></thead><tbody>"
     f"<tr><td>APY</td><td>{_pp_r(_rm_r)} (as of {_pp_asof(_rm_r)})</td><td>{_pp_r(_rm_m)} (as of {_pp_asof(_rm_m)})</td></tr>"
     + (f"<tr><td>Intro terms</td><td>90-day rate lock for new Raisin users, then variable</td><td>Referral boost: 1.00% for 3 months for you and a new-to-Marcus friend</td></tr>"
-       if _rm_lock else "<tr><td>Intro terms</td><td>None in our notes this week</td><td>Referral boost: 1.00% for 3 months for you and a new-to-Marcus friend</td></tr>")
+       if _rm_lock else "<tr><td>Intro terms</td><td>None listed this week; check Raisin's page</td><td>Referral boost: 1.00% for 3 months for you and a new-to-Marcus friend</td></tr>")
     + "<tr><td>Monthly fees</td><td>None (no platform or maintenance fees)</td><td>None</td></tr>"
     f"<tr><td>Minimum deposit</td><td>{e(_rm_r['min_deposit'])}</td><td>No minimum deposit</td></tr>"
     "<tr><td>Who holds your money</td><td>Western Alliance Bank, through Raisin (not a bank)</td><td>Marcus by Goldman Sachs</td></tr>"
@@ -2663,7 +2670,7 @@ _cv_tbl = (
     f"<tr><td>Protection</td><td>{_cv_c['risk']} through program banks, subject to limits. Not SIPC.</td><td>{_cv_v['risk']} (covers custody, not value). Not FDIC.</td></tr>"
     f"<tr><td>Minimum</td><td>{e(_cv_c['min_deposit'])}</td><td>{e(_cv_v['min_deposit'])}</td></tr>"
     + (f"<tr><td>Costs</td><td>$0 account service fees with e-delivery</td><td>Expense ratio {_cv_exp.group(1)}% (already netted out of the yield)</td></tr>"
-       if _cv_exp else "<tr><td>Costs</td><td>$0 account service fees with e-delivery</td><td>Not in our notes this week</td></tr>")
+       if _cv_exp else "<tr><td>Costs</td><td>$0 account service fees with e-delivery</td><td>See Vanguard's fund page for the expense ratio</td></tr>")
     + "<tr><td>Everyday banking</td><td>Routing and account numbers, direct deposit, bill pay, mobile check deposit</td><td>See Vanguard's fund page</td></tr>"
     "</tbody></table></div>"
 )
@@ -3983,19 +3990,31 @@ _BB = {
     "amex": dict(row="American Express High Yield Savings", short="Amex", col="American Express High Yield Savings",
                  fees="None", minimum="None to open, avoid fees or earn the APY", support="24/7 by phone",
                  access="Online and by phone", moves="Transfers asked for after 7 pm ET or on non-business days start the next business day",
-                 features="CDs up to five years at the same bank", src="American Express savings page"),
+                 features="CDs up to five years at the same bank", src="American Express savings page", read="Nov 29, 2026"),
     "ally": dict(row="Ally Online Savings", short="Ally", col="Ally Online Savings",
                  fees="No monthly maintenance fees", minimum="None", support="24/7 call, chat or email",
                  access="Online only", moves="Limit of 10 withdrawals per statement cycle",
-                 features="Savings buckets, recurring transfers and round ups; interest compounded daily", src="Ally Bank savings page"),
+                 features="Savings buckets, recurring transfers and round ups; interest compounded daily", src="Ally Bank savings page", read="Nov 29, 2026"),
     "capone": dict(row="Capital One 360 Performance Savings", short="Capital One", col="Capital One 360 Performance Savings",
                    fees="No fees to open or maintain", minimum="None", support="Phone 7 days a week, 8 am to 11 pm ET",
                    access="Online, app, branches and Capital One Caf\u00e9s", moves="Withdraw online or at a branch; no ATM withdrawals from savings",
-                   features="Same rate on the whole balance; several savings accounts for goals; automatic savings rules", src="Capital One 360 Performance Savings page"),
+                   features="Same rate on the whole balance; several savings accounts for goals; automatic savings rules", src="Capital One 360 Performance Savings page", read="Nov 29, 2026"),
     "marcus": dict(row="Marcus by Goldman Sachs Online Savings", short="Marcus", col="Marcus Online Savings",
                    fees="None", minimum="No minimum deposit", support="24/7 contact center",
                    access="Online only", moves="Same day for $100,000 or less sent by 12 pm ET on a business day; no withdrawal limit",
-                   features="Referral boost of 1.00% for 3 months for you and a friend new to Marcus; maximum balance limits apply", src="Marcus by Goldman Sachs savings page"),
+                   features="Referral boost of 1.00% for 3 months for you and a friend new to Marcus; maximum balance limits apply", src="Marcus by Goldman Sachs savings page", read="Nov 29, 2026"),
+    # Synchrony (added 2026-11-30 daily build): read Nov 30, 2026 on synchronybank.com/banking/high-yield-savings/ (no minimum
+    # deposit or balance; no monthly fees; optional ATM card for Plus or Accel ATMs, domestic ATM fees from other banks refunded
+    # up to $5 per statement cycle; no fee for transfers; no checks on High Yield Savings; $25 outgoing wire; mobile check
+    # deposit limit $2,000 a day; custom account alerts; FDIC up to $250,000 per ownership category) and /contact-us/ (24/7
+    # automated phone; bankers Mon-Fri 8 am-10 pm ET, Sat-Sun 8 am-5 pm ET). Rate from rates_seed.csv (3.75% as of 11/24/2026).
+    "synchrony": dict(row="Synchrony High Yield Savings", short="Synchrony", col="Synchrony High Yield Savings",
+                      fees="None", minimum="No minimum deposit or balance",
+                      support="Bankers Mon-Fri 8 am to 10 pm ET, Sat-Sun 8 am to 5 pm ET; automated phone line 24/7",
+                      access="Online and app; optional ATM card",
+                      moves="No transfer fees; no checks on this account; outgoing wires cost $25",
+                      features="ATM card for Plus or Accel ATMs, with up to $5 a statement cycle in other banks' ATM fees refunded; mobile check deposit up to $2,000 a day",
+                      src="Synchrony Bank High Yield Savings page", read="Nov 30, 2026"),
 }
 _bb_cd12 = sorted([r for r in CD if r["months"] == 12], key=lambda r: -r["rate"])
 def _bb_page(slug, ka, kb, h1, fits, faqs_extra, cd_note=""):
@@ -4054,7 +4073,7 @@ def _bb_page(slug, ka, kb, h1, fits, faqs_extra, cd_note=""):
             f'<p>If your money will sit for a while, a money market fund at a broker can pay more than either bank. {_pp_vmfxx()}Money funds aren\'t FDIC-insured, though. See <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings vs money market fund</a> for the trade-offs.</p>'
             "</div>"
             + faq_block(faqs)
-            + f'<div class="prose"><p>Sources: <a href="{e(ra["source_url"])}" rel="nofollow">{e(A["src"])}</a> and <a href="{e(rb["source_url"])}" rel="nofollow">{e(B["src"])}</a> (terms read Nov 29, 2026); rates from the CashRate Watch {UPD_S} refresh. Published by Sparta Labs. Not financial advice.</p></div>'
+            + f'<div class="prose"><p>Sources: <a href="{e(ra["source_url"])}" rel="nofollow">{e(A["src"])}</a> and <a href="{e(rb["source_url"])}" rel="nofollow">{e(B["src"])}</a> (terms read {A["read"] if A["read"] == B["read"] else A["read"].replace(", 2026", "") + " and " + B["read"]}); rates from the CashRate Watch {UPD_S} refresh. Published by Sparta Labs. Not financial advice.</p></div>'
             + related(slug) + RISK_EXPLAINER + NEWSLETTER)
     desc = ((f"{hi} pays {_pp_r(rh)} APY this week and {lo} pays {_pp_r(rl)}." if hi else f"{sa} and {sb} both pay {_pp_r(ra)} APY this week.")
             + " Fees, support hours, withdrawal rules and the gap in dollars.")
@@ -4092,6 +4111,41 @@ _BB_AC = _bb_page("/amex-vs-capital-one-savings/", "amex", "capone", "Amex vs Ca
      [("Is Amex savings customer service 24/7?", "Yes. Amex says its customer service reps are available around the clock by phone. Capital One's phone line is open 7 days a week, 8 am to 11 pm ET."),
       ("Can I open a Capital One savings account at a branch?", "Yes. Capital One says you can open 360 Performance Savings at a branch, a Caf\u00e9, online or in its app.")]],
     cd_note="Amex sells CDs up to five years; check its CD page for current rates. ")
+
+# ---- Synchrony vs Marcus, Synchrony vs Capital One and Synchrony vs Amex savings (added 2026-11-30 daily build) ----
+# Same _bb_page template; Synchrony facts in _BB["synchrony"] (read Nov 30, 2026). Rates from rates_seed.csv at build time.
+_SYN_CD = "Synchrony sells CDs too; check its CD page for current rates. "
+_BB_SM = _bb_page("/synchrony-vs-marcus-savings/", "synchrony", "marcus", "Synchrony vs Marcus savings: which pays more?",
+    ["<li><b>You want ATM access to savings:</b> Synchrony offers an optional ATM card for Plus or Accel ATMs and refunds up to $5 a statement cycle in other banks' ATM fees.</li>",
+     "<li><b>You move large sums quickly:</b> Marcus sends transfers of $100,000 or less the same day if you ask by 12 pm ET on a business day, and it has no withdrawal limit.</li>",
+     "<li><b>You want a person at any hour:</b> Marcus runs a 24/7 contact center. Synchrony's bankers work 8 am to 10 pm ET on weekdays and 8 am to 5 pm ET on weekends.</li>",
+     "<li><b>You deposit paper checks:</b> Synchrony takes mobile check deposits up to $2,000 a day per account.</li>",
+     "<li><b>You have a friend at Marcus:</b> Marcus says a referral can give you both a 1.00% rate boost for 3 months.</li>"],
+    ["Synchrony adds an optional ATM card; Marcus has same-day transfers and 24/7 support.",
+     [("Does Synchrony High Yield Savings come with an ATM card?", "Yes, if you want one. Synchrony says the optional card works at ATMs with the Plus or Accel logo, it charges no ATM fee of its own, and it refunds up to $5 a statement cycle in fees other banks charge."),
+      ("How fast are Marcus savings transfers?", "Marcus processes transfers of $100,000 or less the same business day, by 5 pm ET, if you request them by 12 pm ET. It has no limit on the number of withdrawals.")]],
+    cd_note=_SYN_CD)
+
+_BB_SC = _bb_page("/synchrony-vs-capital-one-savings/", "synchrony", "capone", "Synchrony vs Capital One savings: which pays more?",
+    ["<li><b>You want a branch or in-person help:</b> Capital One has branches and Caf\u00e9s, and you can open the account there. Synchrony works online and in its app.</li>",
+     "<li><b>You want ATM access to savings:</b> Synchrony offers an optional ATM card and refunds up to $5 a statement cycle in other banks' ATM fees. Capital One savings has no ATM withdrawals; it says to move money to checking first.</li>",
+     "<li><b>You like separate accounts for goals:</b> Capital One lets you open several savings accounts and set automatic savings rules.</li>",
+     "<li><b>You call in the evening:</b> Capital One's phone line is open 8 am to 11 pm ET, 7 days a week. Synchrony's bankers work until 10 pm ET on weekdays and 5 pm ET on weekends.</li>",
+     "<li><b>You already bank at Discover:</b> Capital One says Discover Bank deposits opened on or after May 18, 2025 count with your other Capital One deposits for FDIC limits.</li>"],
+    ["Capital One's draw is branches and Caf\u00e9s; Synchrony's is the higher rate and an optional ATM card.",
+     [("Can I use an ATM with Capital One 360 Performance Savings?", "Not directly. Capital One says you can withdraw online or at a branch, but to use an ATM you first move the money to a checking account."),
+      ("What are Synchrony Bank's customer service hours?", "Synchrony's bankers take calls Monday to Friday, 8 am to 10 pm ET, and Saturday and Sunday, 8 am to 5 pm ET. Its automated phone line runs 24/7.")]],
+    cd_note=_SYN_CD)
+
+_BB_SX = _bb_page("/synchrony-vs-amex-savings/", "synchrony", "amex", "Synchrony vs Amex savings: which pays more?",
+    ["<li><b>You want ATM access to savings:</b> Synchrony offers an optional ATM card for Plus or Accel ATMs and refunds up to $5 a statement cycle in other banks' ATM fees.</li>",
+     "<li><b>You want a person at any hour:</b> Amex phone support runs 24/7. Synchrony's bankers work 8 am to 10 pm ET on weekdays and 8 am to 5 pm ET on weekends.</li>",
+     "<li><b>You deposit paper checks:</b> Synchrony takes mobile check deposits up to $2,000 a day per account.</li>",
+     "<li><b>You may want a CD later:</b> both banks sell CDs. Amex offers terms up to five years.</li>"],
+    ["Synchrony adds an optional ATM card; Amex has 24/7 phone support. Neither charges monthly fees or needs a minimum.",
+     [("Does Amex High Yield Savings have a minimum?", "No. Amex says there is no minimum balance to open the account, avoid fees, or earn the APY."),
+      ("Does Synchrony High Yield Savings come with an ATM card?", "Yes, if you want one. Synchrony says the optional card works at ATMs with the Plus or Accel logo, it charges no ATM fee of its own, and it refunds up to $5 a statement cycle in fees other banks charge.")]],
+    cd_note=_SYN_CD + "Amex sells CDs up to five years. ")
 
 # About / Disclosures
 srcs = sorted({re.sub(r"^https?://([^/]+).*", r"\1", r["source_url"]) for r in SHOWN})
