@@ -419,6 +419,11 @@ W1_TOP_COPY = {
     "/synchrony-vs-marcus-savings/": "Get one email a week when online savings rates like these change.",
     "/synchrony-vs-capital-one-savings/": "Get one email a week when online savings rates like these change.",
     "/synchrony-vs-amex-savings/": "Get one email a week when online savings rates like these change.",
+    "/everbank-vs-marcus-savings/": "Get one email a week when online savings rates like these change.",
+    "/everbank-vs-ally-savings/": "Get one email a week when online savings rates like these change.",
+    "/everbank-vs-bask-savings/": "Get one email a week when online savings rates like these change.",
+    "/bask-vs-marcus-savings/": "Get one email a week when online savings rates like these change.",
+    "/bask-vs-ally-savings/": "Get one email a week when online savings rates like these change.",
 }
 
 def newsletter_top(path):
@@ -484,6 +489,11 @@ COMPARE = [("/usdc-vs-high-yield-savings/", "USDC vs high-yield savings"), ("/be
            ("/synchrony-vs-marcus-savings/", "Synchrony vs Marcus savings"),
            ("/synchrony-vs-capital-one-savings/", "Synchrony vs Capital One savings"),
            ("/synchrony-vs-amex-savings/", "Synchrony vs Amex savings"),
+           ("/everbank-vs-marcus-savings/", "EverBank vs Marcus savings"),
+           ("/everbank-vs-ally-savings/", "EverBank vs Ally savings"),
+           ("/everbank-vs-bask-savings/", "EverBank vs Bask savings"),
+           ("/bask-vs-marcus-savings/", "Bask vs Marcus savings"),
+           ("/bask-vs-ally-savings/", "Bask vs Ally savings"),
            ("/rate-changes/", "What moved this week")]
 def related(here):
     return ('<div class="box rel"><b>Compare:</b> ' + "".join(f'<a href="{p}">{e(l)}</a>' for p, l in COMPARE if p != here) + '</div>')
@@ -676,7 +686,8 @@ for path, cat, h1, title, intro in CATS:
         extra_rel = ('<div class="prose"><p>If you can leave the money until a set date, compare <a href="/cd-rates/">this week\'s CD and fixed-term APYs</a>.</p>'
                      '<p>Related: <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs ongoing rate</a>.</p>'
                      '<p>Bank vs bank: <a href="/amex-vs-ally-savings/">Amex vs Ally</a>, <a href="/capital-one-vs-marcus-savings/">Capital One vs Marcus</a> and <a href="/amex-vs-capital-one-savings/">Amex vs Capital One</a> savings.</p>'
-                     '<p>Synchrony vs the big names: <a href="/synchrony-vs-marcus-savings/">Synchrony vs Marcus</a>, <a href="/synchrony-vs-capital-one-savings/">Synchrony vs Capital One</a> and <a href="/synchrony-vs-amex-savings/">Synchrony vs Amex</a> savings.</p></div>')
+                     '<p>Synchrony vs the big names: <a href="/synchrony-vs-marcus-savings/">Synchrony vs Marcus</a>, <a href="/synchrony-vs-capital-one-savings/">Synchrony vs Capital One</a> and <a href="/synchrony-vs-amex-savings/">Synchrony vs Amex</a> savings.</p>'
+                     '<p>EverBank and Bask: <a href="/everbank-vs-marcus-savings/">EverBank vs Marcus</a>, <a href="/everbank-vs-ally-savings/">EverBank vs Ally</a>, <a href="/everbank-vs-bask-savings/">EverBank vs Bask</a>, <a href="/bask-vs-marcus-savings/">Bask vs Marcus</a> and <a href="/bask-vs-ally-savings/">Bask vs Ally</a> savings.</p></div>')
     elif path == "/money-market/":
         extra_rel = ('<div class="prose"><p>Related: <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a> and the <a href="/best-money-market-funds/">Vanguard vs Schwab vs Fidelity hub</a>.</p></div>')
     elif path == "/treasury-bills/":
@@ -2439,13 +2450,13 @@ def _pp_r(r): return f'{r["rate"]:.2f}%'
 def _pp_gap(a, b):
     pts = round(abs(a["rate"] - b["rate"]), 2)
     return pts, dollars(pts), dollars(pts, 50000)
-def _pp_alts():
+def _pp_alts(exclude=()):
     out = []
     for n, tag in (("Western Alliance Bank High-Yield Savings via Raisin", "Western Alliance Bank via Raisin paid {r} (a 90-day rate lock for new Raisin users)"),
                    ("EverBank Performance Savings", "EverBank Performance Savings {r}"),
                    ("Bask Bank Savings", "Bask Bank {r}")):
         r = get(n)
-        if r: out.append(tag.format(r=_pp_r(r)))
+        if r and n not in exclude: out.append(tag.format(r=_pp_r(r)))
     return (", ".join(out[:-1]) + ", and " + out[-1]) if len(out) > 1 else "".join(out)
 def _pp_vmfxx():
     r = get("Vanguard Federal Money Market (VMFXX)")
@@ -4028,7 +4039,7 @@ _BB = {
                       src="Synchrony Bank High Yield Savings page", read="Nov 30, 2026"),
 }
 _bb_cd12 = sorted([r for r in CD if r["months"] == 12], key=lambda r: -r["rate"])
-def _bb_page(slug, ka, kb, h1, fits, faqs_extra, cd_note=""):
+def _bb_page(slug, ka, kb, h1, fits, faqs_extra, cd_note="", exclude_alts=()):
     A, B = _BB[ka], _BB[kb]
     ra, rb = _get_any(A["row"]), _get_any(B["row"])
     sa, sb = A["short"], B["short"]
@@ -4077,7 +4088,7 @@ def _bb_page(slug, ka, kb, h1, fits, faqs_extra, cd_note=""):
             "<p>Rates are from each bank's own savings page. Confirm the current APY there before you move money.</p>"
             + gap_p
             + "<h2>Which one fits</h2><ul>" + rate_li + "".join(fits)
-            + f'<li><b>You want the most interest:</b> neither tops our table. On our {_PP_ALT_DATE} check, {_pp_alts()}. Before you chase a headline rate, read <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs base rate</a>.</li>'
+            + f'<li><b>You want the most interest:</b> neither tops our table. On our {_PP_ALT_DATE} check, {_pp_alts(exclude_alts)}. Before you chase a headline rate, read <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs base rate</a>.</li>'
             "</ul>"
             + cd_p
             + f"<h2>{sa} and {sb} vs a money market fund</h2>"
@@ -4157,6 +4168,81 @@ _BB_SX = _bb_page("/synchrony-vs-amex-savings/", "synchrony", "amex", "Synchrony
      [("Does Amex High Yield Savings have a minimum?", "No. Amex says there is no minimum balance to open the account, avoid fees, or earn the APY."),
       ("Does Synchrony High Yield Savings come with an ATM card?", "Yes, if you want one. Synchrony says the optional card works at ATMs with the Plus or Accel logo, it charges no ATM fee of its own, and it refunds up to $5 a statement cycle in fees other banks charge.")]],
     cd_note=_SYN_CD + "Amex sells CDs up to five years. ")
+
+# ---- EverBank and Bask savings pairs (added 2026-12-01 daily build) ----
+# Same _bb_page template. Non-rate facts read Dec 1, 2026 on everbank.com/banking/performance-savings and baskbank.com/products/interest-savings-account.
+# EverBank: 4.20% is the new-account APY (page says it may not apply to existing accounts); $0 to open, no minimum balance to earn interest or avoid a fee;
+# no monthly maintenance fee; $0 mobile check deposit fee; interest compounded daily; available online and by phone; mobile deposits up to $50,000 a day on
+# the app; online transfers by online banking or app, and wires; financial centers in Florida, California and New York for in-person deposits; FDIC up to $250K.
+# Bask: 3.90% APY (3.82% interest rate); no monthly fees; no minimum balance, but an account left unfunded for 15 business days may be closed; interest on the
+# daily balance, paid monthly; transaction service fees may apply to certain transaction types; bundle with Interest Checking for up to 4.30% for up to six months
+# (plus up to $300 on qualifying requirements); support 7 am to 7 pm normal hours (toll-free phone and email); Bask is a division of Texas Capital Bank, deposits
+# with Bask and Texas Capital Bank are insured to at least $250,000 per depositor per ownership category.
+_EB_R = _pp_r(_get_any("EverBank Performance Savings"))
+_BK_R = _pp_r(_get_any("Bask Bank Savings"))
+_BB["everbank"] = dict(row="EverBank Performance Savings", short="EverBank", col="EverBank Performance Savings",
+    fees="No monthly maintenance fee; $0 mobile check deposit fee", minimum="$0 to open; no minimum balance to earn interest or avoid the fee",
+    support="By phone and online; support hours aren't listed on the savings page",
+    access="Online, app and phone; financial centers in Florida, California and New York for in-person deposits",
+    moves="Online transfers or wires; mobile check deposits up to $50,000 a day on the app",
+    features=f"Interest compounded daily; the {_EB_R} APY is for new accounts only and may not apply to existing accounts",
+    src="EverBank Performance Savings page", read="Dec 1, 2026")
+_BB["bask"] = dict(row="Bask Bank Savings", short="Bask", col="Bask Interest Savings",
+    fees="No monthly fees; transaction service fees may apply to certain transaction types", minimum="No minimum balance; an account left unfunded for 15 business days may be closed",
+    support="7 am to 7 pm on normal days, by toll-free phone or email",
+    access="Online and app", moves="Check Bask's fee schedule for transaction service fees",
+    features="Interest on the daily balance, paid monthly; bundle with Bask Interest Checking for up to 4.30% for up to six months",
+    src="Bask Bank Interest Savings page", read="Dec 1, 2026")
+_EB_FAQ = (f"Does EverBank's {_EB_R} apply to existing accounts?", "Not necessarily. EverBank says the APY is for new accounts only and may not apply to existing accounts. The rate is variable and can change without notice.")
+_BK_FAQ = (f"Does Bask pay more than {_BK_R}?", f"Bask advertises up to 4.30% for up to six months when you bundle savings with Bask Interest Checking and meet its requirements. After that, the regular {_BK_R} APY applies, and both rates are variable.")
+_EB_FIT = f"<li><b>You're a new customer:</b> EverBank's {_EB_R} is the new-account APY. EverBank says it may not apply to existing accounts, so ask what an account opened today earns later on.</li>"
+_EB_DEP = "<li><b>You deposit checks by phone:</b> EverBank says its app takes mobile check deposits up to $50,000 a day, with no mobile deposit fee.</li>"
+_BK_FIT = "<li><b>You'd also open checking:</b> Bask says bundling savings with Bask Interest Checking can earn up to 4.30% for up to six months.</li>"
+_BK_SUP = "<li><b>You want to reach someone:</b> Bask lists 7 am to 7 pm support hours by toll-free phone and email.</li>"
+_BK_FUND = "<li><b>You open an account and wait to fund it:</b> Bask says it may close an account that stays unfunded for 15 business days.</li>"
+
+_BB_EM = _bb_page("/everbank-vs-marcus-savings/", "everbank", "marcus", "EverBank vs Marcus savings: which pays more?",
+    [_EB_FIT, _EB_DEP,
+     "<li><b>You move large sums quickly:</b> Marcus sends transfers of $100,000 or less the same day if you ask by 12 pm ET on a business day, and it has no withdrawal limit.</li>",
+     "<li><b>You want a person at any hour:</b> Marcus runs a 24/7 contact center. EverBank doesn't list support hours on its savings page.</li>",
+     "<li><b>You have a friend at Marcus:</b> Marcus says a referral can give you both a 1.00% rate boost for 3 months.</li>"],
+    ["EverBank's rate is for new accounts; Marcus has same-day transfers and 24/7 support.",
+     [_EB_FAQ, ("How fast are Marcus savings transfers?", "Marcus processes transfers of $100,000 or less the same business day, by 5 pm ET, if you request them by 12 pm ET. It has no limit on the number of withdrawals.")]],
+    cd_note='EverBank and Marcus both sell CDs; see <a href="/everbank-vs-marcus-cd/">EverBank vs Marcus CD rates</a>. ', exclude_alts=("EverBank Performance Savings",))
+
+_BB_EA = _bb_page("/everbank-vs-ally-savings/", "everbank", "ally", "EverBank vs Ally savings: which pays more?",
+    [_EB_FIT, _EB_DEP,
+     "<li><b>You like splitting savings into goals:</b> Ally does it with buckets inside one account. It also has recurring transfers and round ups.</li>",
+     "<li><b>You move money in and out often:</b> Ally limits savings to 10 withdrawals per statement cycle. EverBank's savings page doesn't state a limit; check its account terms.</li>",
+     "<li><b>You want help at any hour:</b> Ally offers 24/7 call, chat or email. EverBank doesn't list support hours on its savings page.</li>"],
+    ["EverBank's rate is for new accounts; Ally adds buckets, round ups and 24/7 support.",
+     [_EB_FAQ, ("Does Ally limit savings withdrawals?", "Yes. Ally says there's a limit of 10 withdrawals per statement cycle on its savings account. It doesn't charge a fee for going over, but it can close the account if it happens more than occasionally.")]],
+    exclude_alts=("EverBank Performance Savings",))
+
+_BB_EB = _bb_page("/everbank-vs-bask-savings/", "everbank", "bask", "EverBank vs Bask savings: which pays more?",
+    [_EB_FIT, _BK_FIT, _EB_DEP, _BK_SUP, _BK_FUND],
+    [f"EverBank's {_EB_R} is for new accounts; Bask's {_BK_R} is its regular rate, with a higher bundle rate for six months.",
+     [_EB_FAQ, _BK_FAQ]],
+    exclude_alts=("EverBank Performance Savings", "Bask Bank Savings"))
+
+_BB_BM = _bb_page("/bask-vs-marcus-savings/", "bask", "marcus", "Bask vs Marcus savings: which pays more?",
+    [_BK_FIT, _BK_SUP, _BK_FUND,
+     "<li><b>You move large sums quickly:</b> Marcus sends transfers of $100,000 or less the same day if you ask by 12 pm ET on a business day, and it has no withdrawal limit.</li>",
+     "<li><b>You want a person at any hour:</b> Marcus runs a 24/7 contact center. Bask lists 7 am to 7 pm.</li>",
+     "<li><b>You have a friend at Marcus:</b> Marcus says a referral can give you both a 1.00% rate boost for 3 months.</li>"],
+    ["Bask has a higher bundle rate for six months; Marcus has same-day transfers and 24/7 support.",
+     [_BK_FAQ, ("How fast are Marcus savings transfers?", "Marcus processes transfers of $100,000 or less the same business day, by 5 pm ET, if you request them by 12 pm ET. It has no limit on the number of withdrawals.")]],
+    cd_note="Bask and Marcus both sell CDs; check each bank's CD page for current rates. ", exclude_alts=("Bask Bank Savings",))
+
+_BB_BA = _bb_page("/bask-vs-ally-savings/", "bask", "ally", "Bask vs Ally savings: which pays more?",
+    [_BK_FIT, _BK_SUP, _BK_FUND,
+     "<li><b>You like splitting savings into goals:</b> Ally does it with buckets inside one account. It also has recurring transfers and round ups.</li>",
+     "<li><b>You move money in and out often:</b> Ally limits savings to 10 withdrawals per statement cycle. Check Bask's fee schedule for transaction fees.</li>",
+     "<li><b>You want help at any hour:</b> Ally offers 24/7 call, chat or email. Bask lists 7 am to 7 pm.</li>"],
+    ["Bask has a higher bundle rate for six months; Ally adds buckets, round ups and 24/7 support.",
+     [_BK_FAQ, ("Does Ally limit savings withdrawals?", "Yes. Ally says there's a limit of 10 withdrawals per statement cycle on its savings account. It doesn't charge a fee for going over, but it can close the account if it happens more than occasionally.")]],
+    cd_note="Bask sells CDs too; check its CD page for current rates. ", exclude_alts=("Bask Bank Savings",))
+
 
 # About / Disclosures
 srcs = sorted({re.sub(r"^https?://([^/]+).*", r"\1", r["source_url"]) for r in SHOWN})
