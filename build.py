@@ -424,6 +424,8 @@ W1_TOP_COPY = {
     "/everbank-vs-bask-savings/": "Get one email a week when online savings rates like these change.",
     "/bask-vs-marcus-savings/": "Get one email a week when online savings rates like these change.",
     "/bask-vs-ally-savings/": "Get one email a week when online savings rates like these change.",
+    "/etrade-vs-marcus-savings/": "Get one email a week when online savings rates like these change.",
+    "/lendingclub-vs-marcus-savings/": "Get one email a week when online savings rates like these change.",
 }
 
 def newsletter_top(path):
@@ -494,6 +496,8 @@ COMPARE = [("/usdc-vs-high-yield-savings/", "USDC vs high-yield savings"), ("/be
            ("/everbank-vs-bask-savings/", "EverBank vs Bask savings"),
            ("/bask-vs-marcus-savings/", "Bask vs Marcus savings"),
            ("/bask-vs-ally-savings/", "Bask vs Ally savings"),
+           ("/etrade-vs-marcus-savings/", "E*TRADE vs Marcus savings"),
+           ("/lendingclub-vs-marcus-savings/", "LendingClub (Happen Bank) vs Marcus savings"),
            ("/rate-changes/", "What moved this week")]
 def related(here):
     return ('<div class="box rel"><b>Compare:</b> ' + "".join(f'<a href="{p}">{e(l)}</a>' for p, l in COMPARE if p != here) + '</div>')
@@ -687,7 +691,8 @@ for path, cat, h1, title, intro in CATS:
                      '<p>Related: <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs ongoing rate</a>.</p>'
                      '<p>Bank vs bank: <a href="/amex-vs-ally-savings/">Amex vs Ally</a>, <a href="/capital-one-vs-marcus-savings/">Capital One vs Marcus</a> and <a href="/amex-vs-capital-one-savings/">Amex vs Capital One</a> savings.</p>'
                      '<p>Synchrony vs the big names: <a href="/synchrony-vs-marcus-savings/">Synchrony vs Marcus</a>, <a href="/synchrony-vs-capital-one-savings/">Synchrony vs Capital One</a> and <a href="/synchrony-vs-amex-savings/">Synchrony vs Amex</a> savings.</p>'
-                     '<p>EverBank and Bask: <a href="/everbank-vs-marcus-savings/">EverBank vs Marcus</a>, <a href="/everbank-vs-ally-savings/">EverBank vs Ally</a>, <a href="/everbank-vs-bask-savings/">EverBank vs Bask</a>, <a href="/bask-vs-marcus-savings/">Bask vs Marcus</a> and <a href="/bask-vs-ally-savings/">Bask vs Ally</a> savings.</p></div>')
+                     '<p>EverBank and Bask: <a href="/everbank-vs-marcus-savings/">EverBank vs Marcus</a>, <a href="/everbank-vs-ally-savings/">EverBank vs Ally</a>, <a href="/everbank-vs-bask-savings/">EverBank vs Bask</a>, <a href="/bask-vs-marcus-savings/">Bask vs Marcus</a> and <a href="/bask-vs-ally-savings/">Bask vs Ally</a> savings.</p>'
+                     '<p>E*TRADE and LendingClub: <a href="/etrade-vs-marcus-savings/">E*TRADE vs Marcus</a> and <a href="/lendingclub-vs-marcus-savings/">LendingClub (now Happen Bank) vs Marcus</a> savings.</p></div>')
     elif path == "/money-market/":
         extra_rel = ('<div class="prose"><p>Related: <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a> and the <a href="/best-money-market-funds/">Vanguard vs Schwab vs Fidelity hub</a>.</p></div>')
     elif path == "/treasury-bills/":
@@ -2450,13 +2455,13 @@ def _pp_r(r): return f'{r["rate"]:.2f}%'
 def _pp_gap(a, b):
     pts = round(abs(a["rate"] - b["rate"]), 2)
     return pts, dollars(pts), dollars(pts, 50000)
-def _pp_alts(exclude=()):
+def _pp_alts(exclude=(), above=None):
     out = []
     for n, tag in (("Western Alliance Bank High-Yield Savings via Raisin", "Western Alliance Bank via Raisin paid {r} (a 90-day rate lock for new Raisin users)"),
                    ("EverBank Performance Savings", "EverBank Performance Savings {r}"),
                    ("Bask Bank Savings", "Bask Bank {r}")):
         r = get(n)
-        if r and n not in exclude: out.append(tag.format(r=_pp_r(r)))
+        if r and n not in exclude and (above is None or r["rate"] > above): out.append(tag.format(r=_pp_r(r)))
     return (", ".join(out[:-1]) + ", and " + out[-1]) if len(out) > 1 else "".join(out)
 def _pp_vmfxx():
     r = get("Vanguard Federal Money Market (VMFXX)")
@@ -4039,7 +4044,8 @@ _BB = {
                       src="Synchrony Bank High Yield Savings page", read="Nov 30, 2026"),
 }
 _bb_cd12 = sorted([r for r in CD if r["months"] == 12], key=lambda r: -r["rate"])
-def _bb_page(slug, ka, kb, h1, fits, faqs_extra, cd_note="", exclude_alts=()):
+def _bb_page(slug, ka, kb, h1, fits, faqs_extra, cd_note="", exclude_alts=(), lead_tail=None, rate_faq=None, safe_faq=None,
+             gap_note="", desc_tail=None, alts_above=False):
     A, B = _BB[ka], _BB[kb]
     ra, rb = _get_any(A["row"]), _get_any(B["row"])
     sa, sb = A["short"], B["short"]
@@ -4049,7 +4055,7 @@ def _bb_page(slug, ka, kb, h1, fits, faqs_extra, cd_note="", exclude_alts=()):
     lo = (sb if hi == sa else sa) if hi else None
     lead_rate = (f"{hi} pays {_pp_r(rh)} APY this week and {lo} pays {_pp_r(rl)}." if hi
                  else f"{sa} and {sb} both pay {_pp_r(ra)} APY this week.")
-    gap_p = (f"<p>On $10,000 for a year, the {pts:.2f}-point gap is about {d10}. On $50,000 it's about {d50}, if rates hold.</p>" if hi
+    gap_p = (f"<p>On $10,000 for a year, the {pts:.2f}-point gap is about {d10}. On $50,000 it's about {d50}, if rates hold.{gap_note}</p>" if hi
              else "<p>On $10,000 or $50,000 for a year, the gap is $0. The choice comes down to how you bank.</p>")
     top_sav = max(ra["rate"], rb["rate"])
     cd_p = ""
@@ -4071,15 +4077,16 @@ def _bb_page(slug, ka, kb, h1, fits, faqs_extra, cd_note="", exclude_alts=()):
            + f"<tr><td>Insurance</td><td>{ra['risk']}</td><td>{rb['risk']}</td></tr>"
            + f"<tr><td>Notable features</td><td>{e(A['features'])}</td><td>{e(B['features'])}</td></tr>"
            + "</tbody></table></div>")
+    _alts = _pp_alts(exclude_alts, above=top_sav if alts_above else None)
     rate_li = (f"<li><b>You want the higher rate between the two:</b> {hi}, at {_pp_r(rh)} vs {_pp_r(rl)} this week.</li>" if hi else "")
     faqs = ([(f"Is {sa} or {sb} better for savings?", lead_rate + " " + faqs_extra[0])]
             + faqs_extra[1]
             + [(f"Do {sa} and {sb} savings rates change?",
-                "Yes. Both are variable and can change after you open the account. We recheck them every week."),
+                rate_faq or "Yes. Both are variable and can change after you open the account. We recheck them every week."),
                (f"Is my money safe at {sa} or {sb}?",
-                "Both are FDIC-insured banks. Coverage is up to the legal limit per depositor, per bank, per ownership category.")])
+                safe_faq or "Both are FDIC-insured banks. Coverage is up to the legal limit per depositor, per bank, per ownership category.")])
     body = ('<div class="prose">'
-            f'<p class="lead">{lead_rate} Both accounts are FDIC-insured, neither charges a monthly fee or needs a minimum balance, and both rates are variable.</p>'
+            f'<p class="lead">{lead_rate} {lead_tail or "Both accounts are FDIC-insured, neither charges a monthly fee or needs a minimum balance, and both rates are variable."}</p>'
             "<p>Not financial advice.</p>"
             f'<p class="upd">Updated {UPD_S}</p>'
             "<h2>This week's rates</h2></div>"
@@ -4088,8 +4095,8 @@ def _bb_page(slug, ka, kb, h1, fits, faqs_extra, cd_note="", exclude_alts=()):
             "<p>Rates are from each bank's own savings page. Confirm the current APY there before you move money.</p>"
             + gap_p
             + "<h2>Which one fits</h2><ul>" + rate_li + "".join(fits)
-            + f'<li><b>You want the most interest:</b> neither tops our table. On our {_PP_ALT_DATE} check, {_pp_alts(exclude_alts)}. Before you chase a headline rate, read <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs base rate</a>.</li>'
-            "</ul>"
+            + (f'<li><b>You want the most interest:</b> neither tops our table. On our {_PP_ALT_DATE} check, {_alts}. Before you chase a headline rate, read <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs base rate</a>.</li>' if _alts else "")
+            + "</ul>"
             + cd_p
             + f"<h2>{sa} and {sb} vs a money market fund</h2>"
             f'<p>If your money will sit for a while, a money market fund at a broker can pay more than either bank. {_pp_vmfxx()}Money funds aren\'t FDIC-insured, though. See <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings vs money market fund</a> for the trade-offs.</p>'
@@ -4098,7 +4105,7 @@ def _bb_page(slug, ka, kb, h1, fits, faqs_extra, cd_note="", exclude_alts=()):
             + f'<div class="prose"><p>Sources: <a href="{e(ra["source_url"])}" rel="nofollow">{e(A["src"])}</a> and <a href="{e(rb["source_url"])}" rel="nofollow">{e(B["src"])}</a> (terms read {A["read"] if A["read"] == B["read"] else A["read"].replace(", 2026", "") + " and " + B["read"]}); rates from the CashRate Watch {UPD_S} refresh. Published by Sparta Labs. Not financial advice.</p></div>'
             + related(slug) + RISK_EXPLAINER + NEWSLETTER)
     desc = ((f"{hi} pays {_pp_r(rh)} APY this week and {lo} pays {_pp_r(rl)}." if hi else f"{sa} and {sb} both pay {_pp_r(ra)} APY this week.")
-            + " Fees, support hours, withdrawal rules and the gap in dollars.")
+            + (desc_tail or " Fees, support hours, withdrawal rules and the gap in dollars."))
     page(slug, f"{h1} ({MONTH}) | {BRAND}", desc, body, h1=h1, faqs=faqs)
     return dict(lead=lead_rate, hi=hi, pts=pts, d10=d10, d50=d50, cd=cd_p, faqs=faqs)
 
@@ -4242,6 +4249,97 @@ _BB_BA = _bb_page("/bask-vs-ally-savings/", "bask", "ally", "Bask vs Ally saving
     ["Bask has a higher bundle rate for six months; Ally adds buckets, round ups and 24/7 support.",
      [_BK_FAQ, ("Does Ally limit savings withdrawals?", "Yes. Ally says there's a limit of 10 withdrawals per statement cycle on its savings account. It doesn't charge a fee for going over, but it can close the account if it happens more than occasionally.")]],
     cd_note="Bask sells CDs too; check its CD page for current rates. ", exclude_alts=("Bask Bank Savings",))
+
+# ---- E*TRADE vs Marcus and LendingClub (Happen Bank) vs Marcus savings (added 2026-12-02 daily build) ----
+# Same _bb_page template. Rates, the E*TRADE base rate and the Happen Bank standard rate come from rates_seed.csv rows (rate and
+# notes) at build time, so the weekly refresh updates them. Marcus facts are the Nov 29 read in _BB["marcus"].
+# E*TRADE: read Dec 2, 2026 on us.etrade.com/bank/premium-savings-account. 4.25% is a promotional APY for a NEW Premium Savings
+# Account opened Sep 22, 2026 to Jan 10, 2027 8:45 pm ET, fixed for 6 months from opening on balances up to $10,000,000, then the
+# variable Standard APY (page graphic: 3.75% base + 0.50% boost); existing Premium Savings Accounts are ineligible; non-US residents
+# excluded. No minimum deposit; account must be funded within 90 days or it is closed; no monthly fees; no ongoing balance
+# requirements; interest compounded daily, credited monthly; 24/7 support, 365 days a year; instant transfers to and from E*TRADE
+# brokerage accounts; external transfers available the third business day if sent by 4 pm ET; mobile check deposit limit $250,000
+# a day per logon; offered by Morgan Stanley Private Bank, N.A., Member FDIC; deposit program designed for up to $500,000 FDIC
+# coverage on individual accounts, $1 million joint (conditions apply). The SAVE200 bonus in the seed notes ended 11/30/2026; not used.
+# Happen Bank (formerly LendingClub): read Dec 2, 2026 on happen.com/personal-banking/savings/high-yield-savings, the LevelUp
+# Savings terms (happen.com/legal/deposits/levelup-savings-t-and-cs) and account-rates page. LevelUp Rate with $250+ in total
+# deposits per statement cycle (interest, bonuses, credits and bank refunds don't count), otherwise Standard Rate; LevelUp Rate
+# automatically for the first three statement cycles; rates variable; $0 minimum opening deposit, no minimum balance; $0 monthly
+# maintenance fee; free transfers; optional free ATM card, $0 fee at SUM or MoneyPass ATMs, out-of-network ATM owner fees rebated;
+# support by online chat, phone or email (no hours on the savings page); FDIC up to $250,000; Happen Bank, N.A., Member FDIC;
+# account owners need a primary US address; Happen sells CDs. Withdrawals don't affect the LevelUp Rate (Happen help page
+# "Can I transfer money out of my LevelUp Savings account during the month?"). lendingclub.com redirects to happen.com (checked Dec 2).
+_ET_ROW, _HB_ROW, _MC_ROW = "E*TRADE Premium Savings", "Happen Bank (formerly LendingClub) LevelUp Savings", "Marcus by Goldman Sachs Online Savings"
+_et, _hb, _mc = _get_any(_ET_ROW), _get_any(_HB_ROW), _get_any(_MC_ROW)
+_ET_R, _HB_R, _MC_R = _pp_r(_et), _pp_r(_hb), _pp_r(_mc)
+_et_b = re.search(r"base APY after promo (\d+(?:\.\d+)?)% as of (\d{1,2}/\d{1,2}/\d{2,4})", _et.get("notes") or "")
+_ET_BASE = float(_et_b.group(1)) if _et_b else None
+_ET_BASE_TXT = (f"{_ET_BASE:.2f}% on {_fmt_mdy(_et_b.group(2)).replace(', 2026', '')}" if _et_b else "")
+_hb_s = re.search(r"otherwise (\d+(?:\.\d+)?)% Standard Rate", _hb.get("notes") or "")
+_HB_STD = float(_hb_s.group(1)) if _hb_s else None
+_HB_STD_R = f"{_HB_STD:.2f}%" if _hb_s else "a lower standard rate"
+_ET_AFTER = (f"E*TRADE's variable base rate, {_ET_BASE_TXT}" if _et_b else "E*TRADE's variable base rate; check its rate sheet for the current figure")
+
+_BB["etrade"] = dict(row=_ET_ROW, short="E*TRADE", col="E*TRADE Premium Savings",
+    fees="No monthly account fees", minimum="No minimum deposit or ongoing balance; an account not funded within 90 days is closed",
+    support="24/7, 365 days a year",
+    access="Online and app", moves="Instant transfers to and from E*TRADE brokerage accounts; money from other banks is available on the third business day if sent by 4 pm ET; mobile check deposits up to $250,000 a day",
+    features=f"{_ET_R} is a promo APY for new accounts opened by Jan 10, 2027, fixed for 6 months on up to $10 million, then " + (f"the base rate ({_ET_BASE_TXT})" if _et_b else "the variable base rate") + "; deposit program offers up to $500,000 of FDIC coverage ($1 million joint)",
+    src="E*TRADE Premium Savings page", read="Dec 2, 2026")
+_BB["happen"] = dict(row=_HB_ROW, short="Happen Bank", col="Happen Bank (formerly LendingClub) LevelUp Savings",
+    fees="No monthly maintenance fee; free transfers", minimum="$0 to open; no minimum balance",
+    support="Online chat, phone or email; check Happen Bank's site for hours",
+    access="Online and app; optional free ATM card", moves="Free transfers to other banks; no Happen Bank fee at SUM or MoneyPass ATMs, and other ATM owners' fees refunded",
+    features=f"{_HB_R} LevelUp rate needs $250+ in deposits each statement cycle, otherwise {_HB_STD_R}; new accounts get the LevelUp rate for the first three statement cycles",
+    src="Happen Bank LevelUp Savings page", read="Dec 2, 2026")
+_MC_FAST = "<li><b>You move large sums quickly:</b> Marcus sends transfers of $100,000 or less the same day if you ask by 12 pm ET on a business day, and it has no withdrawal limit.</li>"
+_MC_REF = "<li><b>You have a friend at Marcus:</b> Marcus says a referral can give you both a 1.00% rate boost for 3 months.</li>"
+_MC_FAQ = ("How fast are Marcus savings transfers?", "Marcus processes transfers of $100,000 or less the same business day, by 5 pm ET, if you request them by 12 pm ET. It has no limit on the number of withdrawals.")
+
+# E*TRADE: the full-year gap if the promo ends after 6 months and the base rate holds (simple average of the two halves).
+_et_yr = round((_et["rate"] + _ET_BASE) / 2 - _mc["rate"], 2) if _et_b else None
+_ET_GAP = ((f" E*TRADE's {_ET_R} lasts only six months, though. If the base rate stays at {_ET_BASE:.2f}% after that, the full-year gap on $10,000 is closer to {dollars(_et_yr)}." if _et_yr > 0
+            else f" E*TRADE's {_ET_R} lasts only six months, though. If the base rate stays at {_ET_BASE:.2f}% after that, Marcus catches up over a full year.")
+           if _et_b else f" E*TRADE's {_ET_R} lasts only six months, though, so the full-year gap is smaller.")
+_ET_LATER = (("<li><b>You'll keep the money there past six months:</b> " + f"E*TRADE's base rate was {_ET_BASE_TXT}, "
+              + ("still above" if _ET_BASE > _mc["rate"] else ("the same as" if _ET_BASE == _mc["rate"] else "below")) + f" Marcus's {_MC_R}. Both can change.</li>")
+             if _et_b else "<li><b>You'll keep the money there past six months:</b> check E*TRADE's rate sheet for the base rate you'd earn after the promo.</li>")
+_BB_ETM = _bb_page("/etrade-vs-marcus-savings/", "etrade", "marcus", "E*TRADE vs Marcus savings: which pays more?",
+    [f"<li><b>You're opening a new account before Jan 10, 2027:</b> E*TRADE's {_ET_R} is locked for six months on balances up to $10 million. Existing Premium Savings accounts don't qualify.</li>",
+     _ET_LATER,
+     "<li><b>You invest at E*TRADE:</b> E*TRADE says transfers between Premium Savings and an E*TRADE brokerage account happen instantly.</li>",
+     "<li><b>You keep more than $250,000 in savings:</b> E*TRADE says its deposit program can spread money across FDIC banks for up to $500,000 of coverage on an individual account and $1 million on a joint one. Conditions apply.</li>",
+     _MC_FAST,
+     "<li><b>You want a person at any hour:</b> both offer 24/7 support. E*TRADE says it's 365 days a year; Marcus runs a 24/7 contact center.</li>",
+     _MC_REF],
+    [f"E*TRADE's {_ET_R} is a six-month promo for new accounts; Marcus has same-day transfers and a referral boost.",
+     [(f"Is E*TRADE's {_ET_R} a promo rate?", f"Yes. It's a promotional APY for new Premium Savings accounts opened by Jan 10, 2027, fixed for six months on balances up to $10 million. After that the account earns {_ET_AFTER}. Existing Premium Savings accounts don't qualify."),
+      _MC_FAQ]],
+    cd_note="", alts_above=True,
+    lead_tail=f"E*TRADE's {_ET_R} is a promo rate for new accounts, fixed for six months; after that it drops to {_ET_AFTER}. Both accounts are FDIC-insured, and neither charges a monthly fee or needs a minimum balance.",
+    rate_faq=f"E*TRADE's {_ET_R} is fixed for six months from the day you open the account, then the variable base rate applies. Marcus's rate is variable and can change after you open the account. We recheck both every week.",
+    safe_faq="E*TRADE Premium Savings is held at Morgan Stanley Private Bank, Member FDIC, and E*TRADE says its deposit program offers up to $500,000 of FDIC coverage on individual accounts ($1 million joint). Marcus deposits are FDIC-insured up to the legal limit per depositor, per bank, per ownership category.",
+    gap_note=_ET_GAP,
+    desc_tail=" E*TRADE's rate is a 6-month promo for new accounts. Fees, transfers and the gap in dollars.")
+
+_HB_LUMP = (f"<li><b>You're parking a lump sum you won't add to:</b> after the first three statement cycles, a cycle without $250 in deposits drops Happen Bank to {_HB_STD_R}"
+            + (f", below Marcus's {_MC_R}. Marcus has no deposit rule.</li>" if _hb_s and _HB_STD < _mc["rate"] else ". Marcus has no deposit rule.</li>"))
+_HB_GAP = (f" That assumes you keep Happen Bank's LevelUp rate. At its {_HB_STD_R} standard rate, Marcus pays more." if _hb_s and _HB_STD < _mc["rate"] and _hb["rate"] > _mc["rate"] else "")
+_BB_HBM = _bb_page("/lendingclub-vs-marcus-savings/", "happen", "marcus", "LendingClub (now Happen Bank) vs Marcus savings: which pays more?",
+    [f"<li><b>You add money every month:</b> Happen Bank's {_HB_R} needs $250 or more in deposits each statement cycle. Several smaller deposits count, and withdrawals don't cost you the rate.</li>",
+     _HB_LUMP,
+     "<li><b>You want ATM access to savings:</b> Happen Bank offers a free ATM card, charges no fee at SUM or MoneyPass ATMs and refunds other ATM owners' fees.</li>",
+     _MC_FAST,
+     "<li><b>You want a person at any hour:</b> Marcus runs a 24/7 contact center. Happen Bank offers chat, phone and email; check its site for hours.</li>",
+     _MC_REF],
+    [f"Happen Bank's {_HB_R} needs $250 in deposits each statement cycle; Marcus has no deposit rule, same-day transfers and 24/7 support.",
+     [("Is LendingClub savings now Happen Bank?", "Yes. LendingClub changed its name to Happen Bank, and lendingclub.com now sends you to happen.com. LevelUp Savings is offered under the Happen Bank name."),
+      (f"How do I keep Happen Bank's {_HB_R} rate?", f"Deposit at least $250 in total during each statement cycle. Interest, bonuses, credits and bank refunds don't count. Miss it and the next month earns {_HB_STD_R}. New accounts get the LevelUp rate for their first three statement cycles."),
+      _MC_FAQ]],
+    cd_note="Happen Bank sells CDs too; check its rates page for current CD rates. ", alts_above=True,
+    lead_tail=f"Happen Bank is LendingClub's new name. Its {_HB_R} LevelUp rate needs $250 or more in deposits each statement cycle; miss one and the next month earns {_HB_STD_R}. Both accounts are FDIC-insured, neither charges a monthly fee or needs a minimum balance, and both rates are variable.",
+    gap_note=_HB_GAP,
+    desc_tail=" Happen Bank, formerly LendingClub, needs $250 a month for its top rate. Fees, transfers and the gap in dollars.")
 
 
 # About / Disclosures
