@@ -123,7 +123,7 @@
   "risk": "FDIC",
   "min_deposit": "$100 to open; $5,000 for 3.75% (0.25% below)",
   "source_url": "https://www.cit.com/cit-bank/platinum-savings",
-  "fetched_at": "2026-11-24T17:35-07:00"
+  "fetched_at": "2026-12-01T18:06-07:00"
  },
  {
   "name": "Synchrony High Yield Savings",
@@ -132,7 +132,7 @@
   "risk": "FDIC",
   "min_deposit": "$0",
   "source_url": "https://www.synchronybank.com/banking/high-yield-savings/",
-  "fetched_at": "2026-11-24T17:35-07:00"
+  "fetched_at": "2026-12-01T18:06-07:00"
  },
  {
   "name": "Schwab U.S. Treasury Money Fund (SNSXX)",
@@ -249,7 +249,7 @@
   "risk": "FDIC",
   "min_deposit": "$0",
   "source_url": "https://investor.vanguard.com/accounts-plans/vanguard-cash-plus-account",
-  "fetched_at": "2026-11-24T17:35-07:00"
+  "fetched_at": "2026-12-01T18:06-07:00"
  },
  {
   "name": "Interactive Brokers (IBKR Pro) cash interest",
@@ -285,7 +285,7 @@
   "risk": "FDIC",
   "min_deposit": "$0",
   "source_url": "https://www.americanexpress.com/en-us/banking/online-savings/account/",
-  "fetched_at": "2026-11-24T17:35-07:00"
+  "fetched_at": "2026-12-01T18:06-07:00"
  },
  {
   "name": "Ally Online Savings",
@@ -303,7 +303,7 @@
   "risk": "FDIC",
   "min_deposit": "$0",
   "source_url": "https://www.capitalone.com/bank/savings-accounts/online-performance-savings-account/",
-  "fetched_at": "2026-11-24T17:35-07:00"
+  "fetched_at": "2026-12-01T18:06-07:00"
  },
  {
   "name": "Citizens Access Savings",
@@ -312,7 +312,7 @@
   "risk": "FDIC",
   "min_deposit": "unknown",
   "source_url": "https://www.citizensaccess.com/savings-account.html",
-  "fetched_at": "2026-11-24T17:35-07:00"
+  "fetched_at": "2026-12-01T18:06-07:00"
  },
  {
   "name": "Varo Savings",
