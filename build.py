@@ -426,6 +426,8 @@ W1_TOP_COPY = {
     "/bask-vs-ally-savings/": "Get one email a week when online savings rates like these change.",
     "/etrade-vs-marcus-savings/": "Get one email a week when online savings rates like these change.",
     "/lendingclub-vs-marcus-savings/": "Get one email a week when online savings rates like these change.",
+    "/cit-bank-vs-marcus-savings/": "Get one email a week when online savings rates like these change.",
+    "/lendingclub-vs-ally-savings/": "Get one email a week when online savings rates like these change.",
 }
 
 def newsletter_top(path):
@@ -498,6 +500,8 @@ COMPARE = [("/usdc-vs-high-yield-savings/", "USDC vs high-yield savings"), ("/be
            ("/bask-vs-ally-savings/", "Bask vs Ally savings"),
            ("/etrade-vs-marcus-savings/", "E*TRADE vs Marcus savings"),
            ("/lendingclub-vs-marcus-savings/", "LendingClub (Happen Bank) vs Marcus savings"),
+           ("/cit-bank-vs-marcus-savings/", "CIT Bank vs Marcus savings"),
+           ("/lendingclub-vs-ally-savings/", "LendingClub (Happen Bank) vs Ally savings"),
            ("/rate-changes/", "What moved this week")]
 def related(here):
     return ('<div class="box rel"><b>Compare:</b> ' + "".join(f'<a href="{p}">{e(l)}</a>' for p, l in COMPARE if p != here) + '</div>')
@@ -692,7 +696,8 @@ for path, cat, h1, title, intro in CATS:
                      '<p>Bank vs bank: <a href="/amex-vs-ally-savings/">Amex vs Ally</a>, <a href="/capital-one-vs-marcus-savings/">Capital One vs Marcus</a> and <a href="/amex-vs-capital-one-savings/">Amex vs Capital One</a> savings.</p>'
                      '<p>Synchrony vs the big names: <a href="/synchrony-vs-marcus-savings/">Synchrony vs Marcus</a>, <a href="/synchrony-vs-capital-one-savings/">Synchrony vs Capital One</a> and <a href="/synchrony-vs-amex-savings/">Synchrony vs Amex</a> savings.</p>'
                      '<p>EverBank and Bask: <a href="/everbank-vs-marcus-savings/">EverBank vs Marcus</a>, <a href="/everbank-vs-ally-savings/">EverBank vs Ally</a>, <a href="/everbank-vs-bask-savings/">EverBank vs Bask</a>, <a href="/bask-vs-marcus-savings/">Bask vs Marcus</a> and <a href="/bask-vs-ally-savings/">Bask vs Ally</a> savings.</p>'
-                     '<p>E*TRADE and LendingClub: <a href="/etrade-vs-marcus-savings/">E*TRADE vs Marcus</a> and <a href="/lendingclub-vs-marcus-savings/">LendingClub (now Happen Bank) vs Marcus</a> savings.</p></div>')
+                     '<p>E*TRADE and LendingClub: <a href="/etrade-vs-marcus-savings/">E*TRADE vs Marcus</a> and <a href="/lendingclub-vs-marcus-savings/">LendingClub (now Happen Bank) vs Marcus</a> savings.</p>'
+                     '<p>CIT Bank and more LendingClub: <a href="/cit-bank-vs-marcus-savings/">CIT Bank vs Marcus</a> and <a href="/lendingclub-vs-ally-savings/">LendingClub (now Happen Bank) vs Ally</a> savings.</p></div>')
     elif path == "/money-market/":
         extra_rel = ('<div class="prose"><p>Related: <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a> and the <a href="/best-money-market-funds/">Vanguard vs Schwab vs Fidelity hub</a>.</p></div>')
     elif path == "/treasury-bills/":
@@ -2476,20 +2481,22 @@ if _sm_boost:
     _sm_up, _sm_bp, _sm_dd = _sm_boost.group(1), _sm_boost.group(2), _sm_boost.group(3)
     _sm_boost_cell = (f"Up to {_sm_up}% with a limited-time {_sm_bp}% boost" + (" and direct deposit" if _sm_dd else "")
                       + ". Check SoFi's page for how long the boost lasts and the exact conditions.")
-    _sm_boost_txt = (f"SoFi also advertises up to {_sm_up}% APY. That is the base rate plus a limited-time {_sm_bp}% boost"
-                     + (", and it needs direct deposit" if _sm_dd else "") + ". Check SoFi's page for how long the boost lasts and the full conditions before you count on it.")
+    _sm_boost_txt = (f"SoFi also advertises up to {_sm_up}% APY for new members. That is its {_pp_r(_sm_s)} rate plus a limited-time {_sm_bp}% boost"
+                     + (", and both need direct deposit or $5,000 in deposits every 31 days" if _sm_dd else "") + ". Check SoFi's page for how long the boost lasts and the full conditions before you count on it.")
 else:
     _sm_up = None
     _sm_boost_cell = "No boost listed this week"
     _sm_boost_txt = "SoFi lists no boost this week; check its page before you open."
-_sm_lead_rate = (f"On base rates, {_sm_hi} pays more this week: {_pp_r(_sm_m if _sm_hi == 'Marcus' else _sm_s)} vs {_pp_r(_sm_s if _sm_hi == 'Marcus' else _sm_m)}."
-                 if _sm_hi else f"On base rates, they pay the same this week: {_pp_r(_sm_s)}.")
+_sm_lead_rate = (f"Before boosts, {_sm_hi} pays more this week: {_pp_r(_sm_m if _sm_hi == 'Marcus' else _sm_s)} vs {_pp_r(_sm_s if _sm_hi == 'Marcus' else _sm_m)}."
+                 if _sm_hi else f"Before boosts, they pay the same this week: {_pp_r(_sm_s)}.")
+_SOFI_DD = (f"SoFi's {_pp_r(_sm_s)} needs an eligible direct deposit or $5,000 in qualifying deposits every 31 days. "
+            "Without either, SoFi pays a lower standard rate; check its rate sheet.")
 _sm_faqs = [
     ("Is SoFi or Marcus better for savings?",
      _sm_lead_rate + (f" SoFi's advertised {_sm_up}% depends on a limited-time boost and direct deposit." if _sm_up else "")
      + " Marcus has no fees and no minimum deposit."),
     ("What is SoFi's savings rate without the boost?",
-     f"{_pp_r(_sm_s)} APY base on our {_pp_asof(_sm_s)} check." + (f" The up-to {_sm_up}% figure adds a limited-time boost." if _sm_up else "")),
+     f"{_pp_r(_sm_s)} APY on our {_pp_asof(_sm_s)} check, for members with an eligible direct deposit or $5,000 in qualifying deposits every 31 days. Without either, SoFi pays a lower standard rate; check its rate sheet." + (f" The up-to {_sm_up}% figure adds a limited-time boost." if _sm_up else "")),
     ("Do SoFi and Marcus rates change?",
      "Yes. Both are variable and can change after you open the account. We recheck them every week."),
     ("Is my money safe at SoFi or Marcus?",
@@ -2499,7 +2506,7 @@ _sm_tbl = (
     '<div class="tw"><table class="kv"><thead><tr>'
     "<th></th><th>SoFi Savings</th><th>Marcus Online Savings</th>"
     "</tr></thead><tbody>"
-    f"<tr><td>Base APY</td><td>{_pp_r(_sm_s)} (as of {_pp_asof(_sm_s)})</td><td>{_pp_r(_sm_m)} (as of {_pp_asof(_sm_m)})</td></tr>"
+    f"<tr><td>APY before boosts</td><td>{_pp_r(_sm_s)} (as of {_pp_asof(_sm_s)}) with direct deposit or $5,000 in deposits every 31 days</td><td>{_pp_r(_sm_m)} (as of {_pp_asof(_sm_m)})</td></tr>"
     f"<tr><td>Boost</td><td>{e(_sm_boost_cell)}</td><td>Referral boost: 1.00% for 3 months for you and a new-to-Marcus friend</td></tr>"
     "<tr><td>Monthly fees</td><td>See the bank's page</td><td>None</td></tr>"
     f"<tr><td>Minimum deposit</td><td>{e(_sm_s['min_deposit'])}</td><td>No minimum deposit</td></tr>"
@@ -2509,24 +2516,24 @@ _sm_tbl = (
 )
 _sm_body = (
     '<div class="prose">'
-    f'<p class="lead">SoFi Savings and Marcus by Goldman Sachs Online Savings are both online savings accounts. Both are FDIC-insured and both rates are variable. {_sm_lead_rate} SoFi advertises a higher rate with a limited-time boost and direct deposit.</p>'
+    f'<p class="lead">SoFi Savings and Marcus by Goldman Sachs Online Savings are both online savings accounts. Both are FDIC-insured and both rates are variable. {_sm_lead_rate} {_SOFI_DD} SoFi also advertises a higher rate with a limited-time boost.</p>'
     "<p>Not financial advice.</p>"
     f'<p class="upd">Updated {UPD_S}</p>'
     "<h2>This week's rates</h2></div>"
     + _sm_tbl
     + '<div class="prose">'
     f"<p>Rates are from each bank's own savings page. Marcus notes that maximum balance limits apply. {e(_sm_boost_txt)}</p>"
-    + (f"<p>On base rates, the {_sm_pts:.2f}-point gap is about {_sm_d10} a year on $10,000 and about {_sm_d50} on $50,000, if rates hold.</p>" if _sm_hi else "<p>On base rates, the gap is $0.</p>")
+    + (f"<p>Before boosts, the {_sm_pts:.2f}-point gap is about {_sm_d10} a year on $10,000 and about {_sm_d50} on $50,000, if rates hold.</p>" if _sm_hi else "<p>Before boosts, the gap is $0.</p>")
     + "<h2>Which one fits</h2>"
     "<ul>"
-    + (f"<li><b>You want the higher base rate between the two:</b> {_sm_hi}, at {_pp_r(_sm_m if _sm_hi == 'Marcus' else _sm_s)} vs {_pp_r(_sm_s if _sm_hi == 'Marcus' else _sm_m)} this week.</li>" if _sm_hi else "")
-    + (f"<li><b>You already have direct deposit you can move:</b> SoFi's up-to {_sm_up}% rate may be worth a look while the boost lasts. When it ends, you're back on the {_pp_r(_sm_s)} base rate.</li>" if _sm_up else "")
+    + (f"<li><b>You want the higher rate before boosts:</b> {_sm_hi}, at {_pp_r(_sm_m if _sm_hi == 'Marcus' else _sm_s)} vs {_pp_r(_sm_s if _sm_hi == 'Marcus' else _sm_m)} this week.</li>" if _sm_hi else "")
+    + (f"<li><b>You already have direct deposit you can move:</b> SoFi's up-to {_sm_up}% rate may be worth a look while the boost lasts. When it ends, you're back on {_pp_r(_sm_s)}, as long as the direct deposit keeps coming.</li>" if _sm_up else "")
     + "<li><b>You move large sums quickly:</b> Marcus processes transfers of $100,000 or less the same day if sent by 12 pm ET on a business day.</li>"
     "<li><b>You have a friend at Marcus:</b> Marcus says a referral can give you both a 1.00% rate boost for 3 months.</li>"
-    f'<li><b>You want the most interest without conditions:</b> neither base rate tops our table. On our {_PP_ALT_DATE} check, {_pp_alts()}. Before you chase a headline rate, read <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs base rate</a>.</li>'
+    f'<li><b>You want the most interest without conditions:</b> neither rate tops our table. On our {_PP_ALT_DATE} check, {_pp_alts()}. Before you chase a headline rate, read <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs base rate</a>.</li>'
     "</ul>"
     "<h2>SoFi and Marcus vs a money market fund</h2>"
-    f'<p>If your money will sit for a while, a money market fund at a broker can pay more than either bank\'s base rate. {_pp_vmfxx()}Money funds aren\'t FDIC-insured, though. See <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings vs money market fund</a> for the trade-offs.</p>'
+    f'<p>If your money will sit for a while, a money market fund at a broker can pay more than either bank. {_pp_vmfxx()}Money funds aren\'t FDIC-insured, though. See <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings vs money market fund</a> for the trade-offs.</p>'
     "</div>"
     + faq_block(_sm_faqs)
     + f'<div class="prose"><p>Sources: <a href="{e(_sm_s["source_url"])}" rel="nofollow">SoFi savings page</a> and <a href="{e(_sm_m["source_url"])}" rel="nofollow">Marcus by Goldman Sachs savings page</a>; rates from the CashRate Watch {UPD_S} refresh. Published by Sparta Labs. Not financial advice.</p></div>'
@@ -2534,8 +2541,8 @@ _sm_body = (
 )
 page("/sofi-vs-marcus-savings/",
      f"SoFi vs Marcus: which savings account pays more? ({MONTH}) | {BRAND}",
-     f"Marcus pays {_pp_r(_sm_m)} APY this week and SoFi's base rate is {_pp_r(_sm_s)}"
-     + (f", up to {_sm_up}% with a limited-time boost and direct deposit" if _sm_up else "") + ". How they compare, and higher-rate options.",
+     f"Marcus pays {_pp_r(_sm_m)} APY this week and SoFi pays {_pp_r(_sm_s)} with direct deposit"
+     + (f", up to {_sm_up}% with a limited-time boost" if _sm_up else "") + ". How they compare, and higher-rate options.",
      _sm_body, h1="SoFi vs Marcus: which savings account pays more?", faqs=_sm_faqs)
 
 # ---- Synchrony vs Ally savings ----
@@ -3097,8 +3104,8 @@ _sx_hi = "SoFi" if _sx_s["rate"] > _sx_a["rate"] else ("Ally" if _sx_a["rate"] >
 _sx_hr, _sx_lr = (_pp_r(_sx_s), _pp_r(_sx_a)) if _sx_hi != "Ally" else (_pp_r(_sx_a), _pp_r(_sx_s))
 _sx_promo = bool(_sm_up) and UPD_ISO <= "2027-12-31"     # SoFi's boost promotion period ends Dec 31, 2027
 _sx_up_txt = f"{_sm_up}%" if _sx_promo else ""
-_sx_lead_rate = (f"On base rates, {_sx_hi} pays more this week: {_sx_hr} vs {_sx_lr}." if _sx_hi
-                 else f"On base rates, they pay the same this week: {_pp_r(_sx_s)}.")
+_sx_lead_rate = (f"Before boosts, {_sx_hi} pays more this week: {_sx_hr} vs {_sx_lr}." if _sx_hi
+                 else f"Before boosts, they pay the same this week: {_pp_r(_sx_s)}.")
 if _sx_promo:
     _sx_boost_gain = dollars(float(_sm_bp) / 2)   # about half a year of the boost on $10,000
 _sx_faqs = [
@@ -3106,7 +3113,7 @@ _sx_faqs = [
      _sx_lead_rate + (f" New SoFi members can get up to {_sx_up_txt} for up to six months with direct deposit or $5,000 in deposits every 31 days." if _sx_promo else "")
      + " Ally's draw is savings buckets and 24/7 support. Neither charges monthly fees or needs a minimum balance."),
     ("How does the SoFi savings boost work?",
-     (f"SoFi adds a {_sm_bp}% boost to its {_pp_r(_sx_s)} base rate for members new to SoFi Checking and Savings. You need an eligible direct deposit or $5,000 in qualifying deposits every 31 days. The boost lasts up to six months, then you're back on the base rate. Check SoFi's page for the full terms."
+     (f"SoFi adds a {_sm_bp}% boost to its {_pp_r(_sx_s)} rate for members new to SoFi Checking and Savings. You need an eligible direct deposit or $5,000 in qualifying deposits every 31 days. The boost lasts up to six months, then you're back on {_pp_r(_sx_s)}, which still needs the direct deposit or deposits. Check SoFi's page for the full terms."
       if _sx_promo else "Our notes show no SoFi boost this week. Check SoFi's page for current offers.")),
     ("Does Ally limit savings withdrawals?",
      "Yes. Ally says there's a limit of 10 withdrawals per statement cycle on its savings account."),
@@ -3117,7 +3124,7 @@ _sx_tbl = (
     '<div class="tw"><table class="kv"><thead><tr>'
     "<th></th><th>SoFi Savings</th><th>Ally Online Savings</th>"
     "</tr></thead><tbody>"
-    f"<tr><td>Base APY</td><td>{_pp_r(_sx_s)} (as of {_pp_asof(_sx_s)})</td><td>{_pp_r(_sx_a)} (as of {_pp_asof(_sx_a)})</td></tr>"
+    f"<tr><td>APY before boosts</td><td>{_pp_r(_sx_s)} (as of {_pp_asof(_sx_s)}) with direct deposit or $5,000 in deposits every 31 days</td><td>{_pp_r(_sx_a)} (as of {_pp_asof(_sx_a)})</td></tr>"
     + (f"<tr><td>Boost</td><td>Up to {_sx_up_txt} for up to 6 months, new members with direct deposit or $5,000 in deposits every 31 days</td><td>None</td></tr>" if _sx_promo
        else "<tr><td>Boost</td><td>Check SoFi's page</td><td>None</td></tr>")
     + "<tr><td>Monthly fees</td><td>No account, service or maintenance fees</td><td>No monthly maintenance fees</td></tr>"
@@ -3128,28 +3135,28 @@ _sx_tbl = (
 )
 _sx_body = (
     '<div class="prose">'
-    f'<p class="lead">SoFi Savings and Ally Online Savings are both online savings accounts. Both are FDIC-insured, both have no monthly fees and no minimum balance, and both rates are variable. {_sx_lead_rate}</p>'
+    f'<p class="lead">SoFi Savings and Ally Online Savings are both online savings accounts. Both are FDIC-insured, both have no monthly fees and no minimum balance, and both rates are variable. {_sx_lead_rate} {_SOFI_DD}</p>'
     "<p>Not financial advice.</p>"
     f'<p class="upd">Updated {UPD_S}</p>'
     "<h2>This week's rates</h2></div>"
     + _sx_tbl
     + '<div class="prose">'
     "<p>Rates are from each bank's own savings page.</p>"
-    + (f"<p>On base rates, the {_sx_pts:.2f}-point gap is about {_sx_d10} a year on $10,000 and about {_sx_d50} on $50,000, if rates hold.</p>" if _sx_hi else "<p>On base rates, the gap is $0.</p>")
+    + (f"<p>Before boosts, the {_sx_pts:.2f}-point gap is about {_sx_d10} a year on $10,000 and about {_sx_d50} on $50,000, if rates hold.</p>" if _sx_hi else "<p>Before boosts, the gap is $0.</p>")
     + ("<h2>The SoFi boost</h2>"
-       f"<p>SoFi advertises up to {_sx_up_txt} APY for new members: the {_pp_r(_sx_s)} base rate plus a {_sm_bp}% boost. To keep it, you need an eligible direct deposit or $5,000 in qualifying deposits every 31 days. Miss a month and you earn the base rate for that period. The boost lasts up to six months, so on $10,000 it's worth about {_sx_boost_gain} in total before you drop back to {_pp_r(_sx_s)}.</p>"
+       f"<p>SoFi advertises up to {_sx_up_txt} APY for new members: its {_pp_r(_sx_s)} rate plus a {_sm_bp}% boost. To keep it, you need an eligible direct deposit or $5,000 in qualifying deposits every 31 days. Miss a month and you drop to SoFi's lower standard rate for that period. The boost lasts up to six months, so on $10,000 it's worth about {_sx_boost_gain} in total before you drop back to {_pp_r(_sx_s)}.</p>"
        if _sx_promo else "")
     + "<h2>Which one fits</h2>"
     "<ul>"
-    + (f"<li><b>You want the higher base rate between the two:</b> {_sx_hi}, at {_sx_hr} vs {_sx_lr} this week.</li>" if _sx_hi else "")
+    + (f"<li><b>You want the higher rate before boosts:</b> {_sx_hi}, at {_sx_hr} vs {_sx_lr} this week.</li>" if _sx_hi else "")
     + (f"<li><b>You can move your paycheck:</b> SoFi's up-to {_sx_up_txt} rate pays more for up to six months if you're new to SoFi.</li>" if _sx_promo else "")
     + "<li><b>You like splitting savings into goals:</b> Ally does it with buckets inside one account.</li>"
     "<li><b>You want help at any hour:</b> Ally offers 24/7 phone, chat and email.</li>"
     "<li><b>You pull money out often:</b> Ally limits savings to 10 withdrawals per statement cycle, so check how often you'd move money.</li>"
-    f'<li><b>You want the most interest without conditions:</b> neither base rate tops our table. On our {_PP_ALT_DATE} check, {_pp_alts()}. Before you chase a headline rate, read <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs base rate</a>.</li>'
+    f'<li><b>You want the most interest without conditions:</b> neither rate tops our table. On our {_PP_ALT_DATE} check, {_pp_alts()}. Before you chase a headline rate, read <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs base rate</a>.</li>'
     "</ul>"
     "<h2>SoFi and Ally vs a money market fund</h2>"
-    f'<p>If your money will sit for a while, a money market fund at a broker can pay more than either base rate. {_pp_vmfxx()}Money funds aren\'t FDIC-insured, though. See <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings vs money market fund</a> for the trade-offs.</p>'
+    f'<p>If your money will sit for a while, a money market fund at a broker can pay more than either account. {_pp_vmfxx()}Money funds aren\'t FDIC-insured, though. See <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings vs money market fund</a> for the trade-offs.</p>'
     "</div>"
     + faq_block(_sx_faqs)
     + f'<div class="prose"><p>Sources: <a href="{e(_sx_s["source_url"])}" rel="nofollow">SoFi savings page</a> and <a href="{e(_sx_a["source_url"])}" rel="nofollow">Ally Bank savings page</a> (terms read Nov 22, 2026); rates from the CashRate Watch {UPD_S} refresh. Published by Sparta Labs. Not financial advice.</p></div>'
@@ -3157,7 +3164,7 @@ _sx_body = (
 )
 page("/sofi-vs-ally-savings/",
      f"SoFi vs Ally savings: which pays more? ({MONTH}) | {BRAND}",
-     f"SoFi's base savings rate is {_pp_r(_sx_s)} APY this week and Ally pays {_pp_r(_sx_a)}"
+     f"SoFi pays {_pp_r(_sx_s)} APY with direct deposit this week and Ally pays {_pp_r(_sx_a)}"
      + (f". New SoFi members can get up to {_sx_up_txt} with a boost" if _sx_promo else "") + ". Fees, limits and the gap in dollars.",
      _sx_body, h1="SoFi vs Ally savings: which pays more?", faqs=_sx_faqs)
 
@@ -4340,6 +4347,68 @@ _BB_HBM = _bb_page("/lendingclub-vs-marcus-savings/", "happen", "marcus", "Lendi
     lead_tail=f"Happen Bank is LendingClub's new name. Its {_HB_R} LevelUp rate needs $250 or more in deposits each statement cycle; miss one and the next month earns {_HB_STD_R}. Both accounts are FDIC-insured, neither charges a monthly fee or needs a minimum balance, and both rates are variable.",
     gap_note=_HB_GAP,
     desc_tail=" Happen Bank, formerly LendingClub, needs $250 a month for its top rate. Fees, transfers and the gap in dollars.")
+
+
+# ---- CIT Bank vs Marcus and LendingClub (Happen Bank) vs Ally savings (added 2026-12-03 daily build) ----
+# Same _bb_page template. Rates come from rates_seed.csv rows at build time; the CIT low tier and $5,000 threshold are parsed
+# from the CIT row's notes, so the weekly refresh updates them. Marcus facts are the Nov 29 read, Ally the Nov 29 read, Happen the
+# Dec 2 read (all in _BB). CIT: read Dec 3, 2026 on cit.com/cit-bank/platinum-savings with a headless browser: tiered rate,
+# 3.75% APY on balances of $5,000 or more and 0.25% on $0.01 to $4,999.99 (APYs "accurate as of July 1, 2026"), interest paid on
+# the entire balance at the tier for the end-of-day balance; $100 minimum to open; fund by electronic transfer, mail-in check or
+# wire; no account opening or monthly service fees; mobile app; CIT Bank is a division of First Citizens Bank (FDIC member),
+# insured up to $250,000 per depositor per ownership category, and deposits at CIT and First Citizens are combined for the limit.
+# The contact page did not render, so no support hours are stated.
+_CIT_ROW = "CIT Bank Platinum Savings"
+_cit = _get_any(_CIT_ROW)
+_CIT_R = _pp_r(_cit)
+_cit_t = re.search(r"\$([\d,]+)\+ for [\d.]+% \((\d+(?:\.\d+)?)% below\)", _cit.get("notes") or "")
+_CIT_MIN = f"${_cit_t.group(1)}" if _cit_t else "$5,000"
+_CIT_LOW = float(_cit_t.group(2)) if _cit_t else None
+_CIT_LOW_R = f"{_CIT_LOW:.2f}%" if _cit_t else "a much lower rate"
+_BB["cit"] = dict(row=_CIT_ROW, short="CIT", col="CIT Bank Platinum Savings",
+    fees="No account opening or monthly service fees", minimum=f"$100 to open; {_CIT_R} needs a balance of {_CIT_MIN} or more, {_CIT_LOW_R} below",
+    support="Phone and online; check CIT's site for hours",
+    access="Online and mobile app", moves="Fund it by electronic transfer, mail-in check or wire",
+    features=f"Tiered rate paid on the whole balance: {_CIT_R} at {_CIT_MIN} or more, {_CIT_LOW_R} below; CIT Bank is a division of First Citizens Bank",
+    src="CIT Bank Platinum Savings page", read="Dec 3, 2026")
+_CIT_GAP = (f" That assumes a CIT balance of {_CIT_MIN} or more. Under {_CIT_MIN}, CIT pays {_CIT_LOW_R} and Marcus pays more."
+            if _cit_t and _CIT_LOW < _mc["rate"] and _cit["rate"] > _mc["rate"] else "")
+_BB_CTM = _bb_page("/cit-bank-vs-marcus-savings/", "cit", "marcus", "CIT Bank vs Marcus savings: which pays more?",
+    [f"<li><b>You'll keep {_CIT_MIN} or more in savings:</b> CIT pays {_CIT_R} on the whole balance once it reaches {_CIT_MIN}.</li>",
+     f"<li><b>You're starting with less than {_CIT_MIN}:</b> CIT pays {_CIT_LOW_R} below {_CIT_MIN}. Marcus pays {_MC_R} on any balance and has no minimum deposit.</li>",
+     _MC_FAST,
+     "<li><b>You want a person at any hour:</b> Marcus runs a 24/7 contact center. Check CIT's site for its support hours.</li>",
+     _MC_REF],
+    [f"CIT needs {_CIT_MIN} for its {_CIT_R} rate and pays {_CIT_LOW_R} below; Marcus pays the same rate on any balance, with same-day transfers and 24/7 support.",
+     [(f"What balance do I need for CIT's {_CIT_R}?", f"{_CIT_MIN} or more. Below {_CIT_MIN}, the whole balance earns {_CIT_LOW_R}. You need $100 to open the account. CIT dates both rates July 1, 2026, so confirm them on its page before you move money."),
+      ("Is CIT Bank the same as First Citizens?", "CIT Bank is a division of First Citizens Bank. For FDIC coverage, money at CIT and money at First Citizens count together toward the $250,000 limit per depositor, per ownership category."),
+      _MC_FAQ]],
+    cd_note="CIT sells CDs too; check its CD page for current rates. ", alts_above=True,
+    lead_tail=f"CIT's {_CIT_R} needs a balance of {_CIT_MIN} or more; below that, the whole balance earns {_CIT_LOW_R}. Both accounts are FDIC-insured, neither charges a monthly fee, and both rates are variable.",
+    safe_faq="CIT Bank is a division of First Citizens Bank, Member FDIC. Deposits are insured up to $250,000 per depositor, for each ownership category, and CIT and First Citizens deposits are added together for that limit. Marcus deposits are FDIC-insured up to the legal limit per depositor, per bank, per ownership category.",
+    gap_note=_CIT_GAP,
+    desc_tail=f" CIT needs {_CIT_MIN} for its top rate. Fees, transfers and the gap in dollars.")
+
+_al = _get_any("Ally Online Savings")
+_AL_R = _pp_r(_al)
+_HBA_LUMP = (f"<li><b>You're parking a lump sum you won't add to:</b> after the first three statement cycles, a cycle without $250 in deposits drops Happen Bank to {_HB_STD_R}"
+             + (f", below Ally's {_AL_R}. Ally has no deposit rule.</li>" if _hb_s and _HB_STD < _al["rate"] else ". Ally has no deposit rule.</li>"))
+_HBA_GAP = (f" That assumes you keep Happen Bank's LevelUp rate. At its {_HB_STD_R} standard rate, Ally pays more." if _hb_s and _HB_STD < _al["rate"] and _hb["rate"] > _al["rate"] else "")
+_BB_HBA = _bb_page("/lendingclub-vs-ally-savings/", "happen", "ally", "LendingClub (now Happen Bank) vs Ally savings: which pays more?",
+    [f"<li><b>You add money every month:</b> Happen Bank's {_HB_R} needs $250 or more in deposits each statement cycle. Several smaller deposits count, and withdrawals don't cost you the rate.</li>",
+     _HBA_LUMP,
+     "<li><b>You want ATM access to savings:</b> Happen Bank offers a free ATM card, charges no fee at SUM or MoneyPass ATMs and refunds other ATM owners' fees.</li>",
+     "<li><b>You like splitting savings into goals:</b> Ally does it with buckets, recurring transfers and round ups inside one account.</li>",
+     "<li><b>You want help at any hour:</b> Ally offers 24/7 call, chat and email. Happen Bank offers chat, phone and email; check its site for hours.</li>",
+     "<li><b>You pull money out often:</b> Ally limits savings to 10 withdrawals per statement cycle.</li>"],
+    [f"Happen Bank's {_HB_R} needs $250 in deposits each statement cycle; Ally has no deposit rule, savings buckets and 24/7 support.",
+     [("Is LendingClub savings now Happen Bank?", "Yes. LendingClub changed its name to Happen Bank, and lendingclub.com now sends you to happen.com. LevelUp Savings is offered under the Happen Bank name."),
+      (f"How do I keep Happen Bank's {_HB_R} rate?", f"Deposit at least $250 in total during each statement cycle. Interest, bonuses, credits and bank refunds don't count. Miss it and the next month earns {_HB_STD_R}. New accounts get the LevelUp rate for their first three statement cycles."),
+      ("Does Ally limit savings withdrawals?", "Yes. Ally says there's a limit of 10 withdrawals per statement cycle on its savings account.")]],
+    cd_note="Happen Bank sells CDs too; check its rates page for current CD rates. ", alts_above=True,
+    lead_tail=f"Happen Bank is LendingClub's new name. Its {_HB_R} LevelUp rate needs $250 or more in deposits each statement cycle; miss one and the next month earns {_HB_STD_R}. Both accounts are FDIC-insured, neither charges a monthly fee or needs a minimum balance, and both rates are variable.",
+    gap_note=_HBA_GAP,
+    desc_tail=" Happen Bank, formerly LendingClub, needs $250 a month for its top rate. Fees, ATMs and the gap in dollars.")
 
 
 # About / Disclosures
