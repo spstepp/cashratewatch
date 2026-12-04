@@ -428,6 +428,8 @@ W1_TOP_COPY = {
     "/lendingclub-vs-marcus-savings/": "Get one email a week when online savings rates like these change.",
     "/cit-bank-vs-marcus-savings/": "Get one email a week when online savings rates like these change.",
     "/lendingclub-vs-ally-savings/": "Get one email a week when online savings rates like these change.",
+    "/cit-bank-vs-ally-savings/": "Get one email a week when online savings rates like these change.",
+    "/etrade-vs-ally-savings/": "Get one email a week when online savings rates like these change.",
 }
 
 def newsletter_top(path):
@@ -502,6 +504,8 @@ COMPARE = [("/usdc-vs-high-yield-savings/", "USDC vs high-yield savings"), ("/be
            ("/lendingclub-vs-marcus-savings/", "LendingClub (Happen Bank) vs Marcus savings"),
            ("/cit-bank-vs-marcus-savings/", "CIT Bank vs Marcus savings"),
            ("/lendingclub-vs-ally-savings/", "LendingClub (Happen Bank) vs Ally savings"),
+           ("/cit-bank-vs-ally-savings/", "CIT Bank vs Ally savings"),
+           ("/etrade-vs-ally-savings/", "E*TRADE vs Ally savings"),
            ("/rate-changes/", "What moved this week")]
 def related(here):
     return ('<div class="box rel"><b>Compare:</b> ' + "".join(f'<a href="{p}">{e(l)}</a>' for p, l in COMPARE if p != here) + '</div>')
@@ -697,7 +701,8 @@ for path, cat, h1, title, intro in CATS:
                      '<p>Synchrony vs the big names: <a href="/synchrony-vs-marcus-savings/">Synchrony vs Marcus</a>, <a href="/synchrony-vs-capital-one-savings/">Synchrony vs Capital One</a> and <a href="/synchrony-vs-amex-savings/">Synchrony vs Amex</a> savings.</p>'
                      '<p>EverBank and Bask: <a href="/everbank-vs-marcus-savings/">EverBank vs Marcus</a>, <a href="/everbank-vs-ally-savings/">EverBank vs Ally</a>, <a href="/everbank-vs-bask-savings/">EverBank vs Bask</a>, <a href="/bask-vs-marcus-savings/">Bask vs Marcus</a> and <a href="/bask-vs-ally-savings/">Bask vs Ally</a> savings.</p>'
                      '<p>E*TRADE and LendingClub: <a href="/etrade-vs-marcus-savings/">E*TRADE vs Marcus</a> and <a href="/lendingclub-vs-marcus-savings/">LendingClub (now Happen Bank) vs Marcus</a> savings.</p>'
-                     '<p>CIT Bank and more LendingClub: <a href="/cit-bank-vs-marcus-savings/">CIT Bank vs Marcus</a> and <a href="/lendingclub-vs-ally-savings/">LendingClub (now Happen Bank) vs Ally</a> savings.</p></div>')
+                     '<p>CIT Bank and more LendingClub: <a href="/cit-bank-vs-marcus-savings/">CIT Bank vs Marcus</a> and <a href="/lendingclub-vs-ally-savings/">LendingClub (now Happen Bank) vs Ally</a> savings.</p>'
+                     '<p>CIT Bank and E*TRADE vs Ally: <a href="/cit-bank-vs-ally-savings/">CIT Bank vs Ally</a> and <a href="/etrade-vs-ally-savings/">E*TRADE vs Ally</a> savings.</p></div>')
     elif path == "/money-market/":
         extra_rel = ('<div class="prose"><p>Related: <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a> and the <a href="/best-money-market-funds/">Vanguard vs Schwab vs Fidelity hub</a>.</p></div>')
     elif path == "/treasury-bills/":
@@ -4409,6 +4414,56 @@ _BB_HBA = _bb_page("/lendingclub-vs-ally-savings/", "happen", "ally", "LendingCl
     lead_tail=f"Happen Bank is LendingClub's new name. Its {_HB_R} LevelUp rate needs $250 or more in deposits each statement cycle; miss one and the next month earns {_HB_STD_R}. Both accounts are FDIC-insured, neither charges a monthly fee or needs a minimum balance, and both rates are variable.",
     gap_note=_HBA_GAP,
     desc_tail=" Happen Bank, formerly LendingClub, needs $250 a month for its top rate. Fees, ATMs and the gap in dollars.")
+
+# ---- CIT Bank vs Ally and E*TRADE vs Ally savings (added 2026-12-04 daily build) ----
+# Same _bb_page template, no new facts: CIT is the Dec 3 read in _BB["cit"], E*TRADE the Dec 2 read in _BB["etrade"], Ally the
+# Nov 29 read in _BB["ally"]. Rates, the CIT tier and the E*TRADE base rate come from rates_seed.csv rows at build time.
+_AL_GOALS = "<li><b>You like splitting savings into goals:</b> Ally does it with buckets, recurring transfers and round ups inside one account.</li>"
+_AL_WD = "<li><b>You pull money out often:</b> Ally limits savings to 10 withdrawals per statement cycle.</li>"
+_AL_WD_FAQ = ("Does Ally limit savings withdrawals?", "Yes. Ally says there's a limit of 10 withdrawals per statement cycle on its savings account.")
+_AL_SAFE = "Ally Bank deposits are FDIC-insured up to the legal limit per depositor, per bank, per ownership category."
+_CTA_GAP = (f" That assumes a CIT balance of {_CIT_MIN} or more. Under {_CIT_MIN}, CIT pays {_CIT_LOW_R} and Ally pays more."
+            if _cit_t and _CIT_LOW < _al["rate"] and _cit["rate"] > _al["rate"] else "")
+_BB_CTA = _bb_page("/cit-bank-vs-ally-savings/", "cit", "ally", "CIT Bank vs Ally savings: which pays more?",
+    [f"<li><b>You'll keep {_CIT_MIN} or more in savings:</b> CIT pays {_CIT_R} on the whole balance once it reaches {_CIT_MIN}.</li>",
+     f"<li><b>You're starting with less than {_CIT_MIN}:</b> CIT pays {_CIT_LOW_R} below {_CIT_MIN}. Ally pays {_AL_R} on any balance and has no minimum.</li>",
+     _AL_GOALS,
+     "<li><b>You want help at any hour:</b> Ally offers 24/7 call, chat and email. Check CIT's site for its support hours.</li>",
+     _AL_WD],
+    [f"CIT needs {_CIT_MIN} for its {_CIT_R} rate and pays {_CIT_LOW_R} below; Ally pays the same rate on any balance, with savings buckets and 24/7 support.",
+     [(f"What balance do I need for CIT's {_CIT_R}?", f"{_CIT_MIN} or more. Below {_CIT_MIN}, the whole balance earns {_CIT_LOW_R}. You need $100 to open the account. CIT dates both rates July 1, 2026, so confirm them on its page before you move money."),
+      ("Is CIT Bank the same as First Citizens?", "CIT Bank is a division of First Citizens Bank. For FDIC coverage, money at CIT and money at First Citizens count together toward the $250,000 limit per depositor, per ownership category."),
+      _AL_WD_FAQ]],
+    cd_note="CIT sells CDs too; check its CD page for current rates. ", alts_above=True,
+    lead_tail=f"CIT's {_CIT_R} needs a balance of {_CIT_MIN} or more; below that, the whole balance earns {_CIT_LOW_R}. Both accounts are FDIC-insured, neither charges a monthly fee, and both rates are variable.",
+    safe_faq="CIT Bank is a division of First Citizens Bank, Member FDIC. Deposits are insured up to $250,000 per depositor, for each ownership category, and CIT and First Citizens deposits are added together for that limit. " + _AL_SAFE,
+    gap_note=_CTA_GAP,
+    desc_tail=f" CIT needs {_CIT_MIN} for its top rate. Fees, withdrawals and the gap in dollars.")
+
+_eta_yr = round((_et["rate"] + _ET_BASE) / 2 - _al["rate"], 2) if _et_b else None
+_ETA_GAP = ((f" E*TRADE's {_ET_R} lasts only six months, though. If the base rate stays at {_ET_BASE:.2f}% after that, the full-year gap on $10,000 is closer to {dollars(_eta_yr)}." if _eta_yr > 0
+             else f" E*TRADE's {_ET_R} lasts only six months, though. If the base rate stays at {_ET_BASE:.2f}% after that, Ally catches up over a full year.")
+            if _et_b else f" E*TRADE's {_ET_R} lasts only six months, though, so the full-year gap is smaller.")
+_ETA_LATER = (("<li><b>You'll keep the money there past six months:</b> " + f"E*TRADE's base rate was {_ET_BASE_TXT}, "
+               + ("still above" if _ET_BASE > _al["rate"] else ("the same as" if _ET_BASE == _al["rate"] else "below")) + f" Ally's {_AL_R}. Both can change.</li>")
+              if _et_b else "<li><b>You'll keep the money there past six months:</b> check E*TRADE's rate sheet for the base rate you'd earn after the promo.</li>")
+_BB_ETA = _bb_page("/etrade-vs-ally-savings/", "etrade", "ally", "E*TRADE vs Ally savings: which pays more?",
+    [f"<li><b>You're opening a new account before Jan 10, 2027:</b> E*TRADE's {_ET_R} is locked for six months on balances up to $10 million. Existing Premium Savings accounts don't qualify.</li>",
+     _ETA_LATER,
+     "<li><b>You invest at E*TRADE:</b> E*TRADE says transfers between Premium Savings and an E*TRADE brokerage account happen instantly.</li>",
+     "<li><b>You keep more than $250,000 in savings:</b> E*TRADE says its deposit program can spread money across FDIC banks for up to $500,000 of coverage on an individual account and $1 million on a joint one. Conditions apply.</li>",
+     _AL_GOALS,
+     "<li><b>You want help at any hour:</b> both offer 24/7 support. E*TRADE says it's 365 days a year; Ally offers call, chat and email.</li>",
+     _AL_WD],
+    [f"E*TRADE's {_ET_R} is a six-month promo for new accounts; Ally has savings buckets, round ups and 24/7 call, chat and email.",
+     [(f"Is E*TRADE's {_ET_R} a promo rate?", f"Yes. It's a promotional APY for new Premium Savings accounts opened by Jan 10, 2027, fixed for six months on balances up to $10 million. After that the account earns {_ET_AFTER}. Existing Premium Savings accounts don't qualify."),
+      _AL_WD_FAQ]],
+    cd_note="", alts_above=True,
+    lead_tail=f"E*TRADE's {_ET_R} is a promo rate for new accounts, fixed for six months; after that it drops to {_ET_AFTER}. Both accounts are FDIC-insured, and neither charges a monthly fee or needs a minimum balance.",
+    rate_faq=f"E*TRADE's {_ET_R} is fixed for six months from the day you open the account, then the variable base rate applies. Ally's rate is variable and can change after you open the account. We recheck both every week.",
+    safe_faq="E*TRADE Premium Savings is held at Morgan Stanley Private Bank, Member FDIC, and E*TRADE says its deposit program offers up to $500,000 of FDIC coverage on individual accounts ($1 million joint). " + _AL_SAFE,
+    gap_note=_ETA_GAP,
+    desc_tail=" E*TRADE's rate is a 6-month promo for new accounts. Fees, withdrawals and the gap in dollars.")
 
 
 # About / Disclosures
