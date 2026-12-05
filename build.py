@@ -430,6 +430,8 @@ W1_TOP_COPY = {
     "/lendingclub-vs-ally-savings/": "Get one email a week when online savings rates like these change.",
     "/cit-bank-vs-ally-savings/": "Get one email a week when online savings rates like these change.",
     "/etrade-vs-ally-savings/": "Get one email a week when online savings rates like these change.",
+    "/barclays-vs-ally-savings/": "Get one email a week when online savings rates like these change.",
+    "/raisin-vs-ally-savings/": "Get one email a week when top savings rates like these change.",
 }
 
 def newsletter_top(path):
@@ -506,6 +508,8 @@ COMPARE = [("/usdc-vs-high-yield-savings/", "USDC vs high-yield savings"), ("/be
            ("/lendingclub-vs-ally-savings/", "LendingClub (Happen Bank) vs Ally savings"),
            ("/cit-bank-vs-ally-savings/", "CIT Bank vs Ally savings"),
            ("/etrade-vs-ally-savings/", "E*TRADE vs Ally savings"),
+           ("/barclays-vs-ally-savings/", "Barclays vs Ally savings"),
+           ("/raisin-vs-ally-savings/", "Raisin vs Ally savings"),
            ("/rate-changes/", "What moved this week")]
 def related(here):
     return ('<div class="box rel"><b>Compare:</b> ' + "".join(f'<a href="{p}">{e(l)}</a>' for p, l in COMPARE if p != here) + '</div>')
@@ -702,7 +706,8 @@ for path, cat, h1, title, intro in CATS:
                      '<p>EverBank and Bask: <a href="/everbank-vs-marcus-savings/">EverBank vs Marcus</a>, <a href="/everbank-vs-ally-savings/">EverBank vs Ally</a>, <a href="/everbank-vs-bask-savings/">EverBank vs Bask</a>, <a href="/bask-vs-marcus-savings/">Bask vs Marcus</a> and <a href="/bask-vs-ally-savings/">Bask vs Ally</a> savings.</p>'
                      '<p>E*TRADE and LendingClub: <a href="/etrade-vs-marcus-savings/">E*TRADE vs Marcus</a> and <a href="/lendingclub-vs-marcus-savings/">LendingClub (now Happen Bank) vs Marcus</a> savings.</p>'
                      '<p>CIT Bank and more LendingClub: <a href="/cit-bank-vs-marcus-savings/">CIT Bank vs Marcus</a> and <a href="/lendingclub-vs-ally-savings/">LendingClub (now Happen Bank) vs Ally</a> savings.</p>'
-                     '<p>CIT Bank and E*TRADE vs Ally: <a href="/cit-bank-vs-ally-savings/">CIT Bank vs Ally</a> and <a href="/etrade-vs-ally-savings/">E*TRADE vs Ally</a> savings.</p></div>')
+                     '<p>CIT Bank and E*TRADE vs Ally: <a href="/cit-bank-vs-ally-savings/">CIT Bank vs Ally</a> and <a href="/etrade-vs-ally-savings/">E*TRADE vs Ally</a> savings.</p>'
+                     '<p>Barclays and Raisin vs Ally: <a href="/barclays-vs-ally-savings/">Barclays vs Ally</a> and <a href="/raisin-vs-ally-savings/">Raisin vs Ally</a> savings.</p></div>')
     elif path == "/money-market/":
         extra_rel = ('<div class="prose"><p>Related: <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a> and the <a href="/best-money-market-funds/">Vanguard vs Schwab vs Fidelity hub</a>.</p></div>')
     elif path == "/treasury-bills/":
@@ -4464,6 +4469,165 @@ _BB_ETA = _bb_page("/etrade-vs-ally-savings/", "etrade", "ally", "E*TRADE vs All
     safe_faq="E*TRADE Premium Savings is held at Morgan Stanley Private Bank, Member FDIC, and E*TRADE says its deposit program offers up to $500,000 of FDIC coverage on individual accounts ($1 million joint). " + _AL_SAFE,
     gap_note=_ETA_GAP,
     desc_tail=" E*TRADE's rate is a 6-month promo for new accounts. Fees, withdrawals and the gap in dollars.")
+
+# ---- Barclays vs Ally and Raisin vs Ally savings (added 2026-12-05 daily build) ----
+# Rates, minimums and as-of dates come from rates_seed.csv rows at build time, so the weekly refresh updates them.
+# Non-rate facts re-read Dec 5, 2026 with a plain fetch: Barclays online savings page (up to 3.65% tiered APY, tier APYs dated
+# 10/07/2026, no monthly maintenance fees, no minimum to open, interest compounded daily and credited monthly, phone 8 am-8 pm ET
+# seven days, $200 bonus for new Tiered Savings customers through 01/31/2027 with $25,000 held 120 days, Barclays Bank Delaware);
+# Raisin Western Alliance Bank page (4.35%, 90-day rate lock for new users, $1 to open, no platform fees or minimum balance,
+# interest accrues daily and posts monthly, custodial account at Western Alliance Bank, FDIC up to $250,000 per depositor);
+# Ally savings page (3.2% as of 11/30/26, no monthly maintenance fees or minimum balance, 10 withdrawals per statement cycle,
+# buckets and round ups, interest compounded daily, open 24/7). No affiliate links.
+_ba_b = _get_any("Barclays Tiered Savings")
+_ba_pts, _ba_d10, _ba_d50 = _pp_gap(_ba_b, _al)
+_ba_hi = "Barclays" if _ba_b["rate"] > _al["rate"] else ("Ally" if _al["rate"] > _ba_b["rate"] else None)
+_ba_hr, _ba_lr = (_pp_r(_ba_b), _AL_R) if _ba_hi != "Ally" else (_AL_R, _pp_r(_ba_b))
+_ba_tier = bool(re.search(r"tiered", (_ba_b.get("notes") or "") + _ba_b["name"], re.I))
+_ba_upto = "up to " if _ba_tier else ""
+_ba_bonus = UPD_ISO <= "2027-01-31"          # Barclays' $200 offer runs through 01/31/2027
+_ba_bonus_gap = 25000 * _ba_pts / 100
+_ba_min_b = "No minimum to open" if (_ba_b["min_deposit"] or "").strip() == "$0" else e(_ba_b["min_deposit"])
+_ba_lead_rate = (f"This week {_ba_hi} pays more: {_ba_upto if _ba_hi == 'Barclays' else ''}{_ba_hr} vs {_ba_lr}." if _ba_hi
+                 else f"This week they pay the same: {_AL_R}.")
+_ba_faqs = [
+    ("Is Barclays or Ally better for savings?",
+     _ba_lead_rate + (" Barclays pays by balance tier, so check its page for the rate on your balance." if _ba_tier else "")
+     + " Neither charges monthly fees or needs a minimum to open, and both are FDIC-insured."),
+    ("How does the Barclays Tiered Savings rate work?",
+     "The APY you earn depends on the tier your end-of-day balance falls into. Barclays says the same rate may apply to more than one tier and that tiers can change without notice. Check Barclays' Tiered Savings page for the current tiers."),
+] + ([
+    ("How does the Barclays $200 savings bonus work?",
+     "Barclays says new Tiered Savings customers who open an account by Jan 31, 2027, deposit at least $25,000 within 30 days and keep at least $25,000 in it for 120 days in a row get a $200 bonus, paid about 60 days later and taxed as interest. Current and past Barclays savings or CD customers don't qualify. Check the full terms on Barclays' page."),
+] if _ba_bonus else []) + [
+    _AL_WD_FAQ,
+    ("Is my money safe at Barclays or Ally?",
+     "Barclays Online Banking is provided by Barclays Bank Delaware, Member FDIC, and deposits are insured up to the maximum allowed by law. " + _AL_SAFE),
+]
+_ba_tbl = (
+    '<div class="tw"><table class="kv"><thead><tr>'
+    "<th></th><th>Barclays Tiered Savings</th><th>Ally Online Savings</th>"
+    "</tr></thead><tbody>"
+    f"<tr><td>APY</td><td>{'Up to ' if _ba_tier else ''}{_pp_r(_ba_b)} (as of {_pp_asof(_ba_b)})</td><td>{_AL_R} (as of {_pp_asof(_al)})</td></tr>"
+    + ("<tr><td>How the rate is set</td><td>By balance tier. Check Barclays' page for the rate on your balance.</td><td>Variable; the same rate on any balance</td></tr>" if _ba_tier
+       else "<tr><td>How the rate is set</td><td>Variable</td><td>Variable; the same rate on any balance</td></tr>")
+    + ("<tr><td>New-customer offer</td><td>$200 bonus with $25,000 held 120 days (open by Jan 31, 2027)</td><td>None on Ally's savings page</td></tr>"
+       if _ba_bonus else "<tr><td>New-customer offer</td><td>Check Barclays' page</td><td>None on Ally's savings page</td></tr>")
+    + "<tr><td>Monthly fees</td><td>None</td><td>None</td></tr>"
+    f"<tr><td>Minimum deposit</td><td>{_ba_min_b}</td><td>None</td></tr>"
+    "<tr><td>Customer support</td><td>Phone 8 am to 8 pm ET, seven days a week</td><td>24/7 call, chat or email</td></tr>"
+    "<tr><td>Moving money</td><td>Direct deposits and online transfers</td><td>Limit of 10 withdrawals per statement cycle</td></tr>"
+    f"<tr><td>Insurance</td><td>{_ba_b['risk']} (Barclays Bank Delaware)</td><td>{_al['risk']}</td></tr>"
+    "<tr><td>Notable features</td><td>Interest compounded daily, credited monthly</td><td>Savings buckets, recurring transfers and round ups; interest compounded daily</td></tr>"
+    "</tbody></table></div>"
+)
+_ba_body = (
+    '<div class="prose">'
+    f'<p class="lead">{_ba_lead_rate} Barclays Tiered Savings and Ally Online Savings both skip monthly fees and minimums to open. Both are FDIC-insured and both rates are variable.</p>'
+    "<p>Not financial advice.</p>"
+    f'<p class="upd">Updated {UPD_S}</p>'
+    "<h2>This week's rates</h2></div>"
+    + _ba_tbl
+    + '<div class="prose">'
+    "<p>Rates are from the Barclays and Ally savings pages."
+    + (" Barclays shows an \"up to\" rate and pays by balance tier. Its footnote dates the tier APYs Oct 7, 2026, so confirm the rate for your balance on its page before you move money." if _ba_tier else "")
+    + "</p>"
+    + (f"<p>On $10,000 for a year, the {_ba_pts:.2f}-point gap is about {_ba_d10}. On $50,000 it's about {_ba_d50}, if rates hold.</p>" if _ba_hi else "<p>On $10,000 for a year, the gap is $0.</p>")
+    + ("<h2>The Barclays $200 bonus</h2>"
+       "<p>Barclays offers new Tiered Savings customers a $200 bonus through Jan 31, 2027. You need to deposit at least $25,000 within 30 days of opening and keep the balance at $25,000 or more for 120 days in a row. Barclays adds the bonus about 60 days after that, and it's taxed as interest. If you've had a Barclays savings account or CD before, you don't qualify.</p>"
+       + (f"<p>For scale: on $25,000, a year of the {_ba_pts:.2f}-point rate gap is about ${_ba_bonus_gap:,.0f}. If you'd park $25,000 at Barclays anyway, the bonus adds more than that in year one.</p>" if _ba_hi == "Barclays" and _ba_bonus_gap < 200 else "")
+       if _ba_bonus else "")
+    + "<h2>Which one fits</h2>"
+    "<ul>"
+    + (f"<li><b>You want the higher rate between the two:</b> {_ba_hi}, at {_ba_upto if _ba_hi == 'Barclays' else ''}{_ba_hr} vs {_ba_lr} this week.</li>" if _ba_hi else "")
+    + ("<li><b>You can park $25,000 or more for four months:</b> Barclays, if you're new to it. The $200 bonus needs that balance for 120 days.</li>" if _ba_bonus else "")
+    + "<li><b>You want help at any hour:</b> Ally offers 24/7 call, chat and email. Barclays answers the phone 8 am to 8 pm ET, seven days a week.</li>"
+    + _AL_GOALS + _AL_WD
+    + (f"<li><b>You want the most interest:</b> neither tops our table. On our {_PP_ALT_DATE} check, {_pp_alts(above=max(_ba_b['rate'], _al['rate']))}. Before you chase a headline rate, read <a href=\"/high-yield-savings-promo-vs-base-rate/\">promo rate vs base rate</a>.</li>" if _pp_alts(above=max(_ba_b['rate'], _al['rate'])) else "")
+    + "</ul>"
+    "<h2>Barclays and Ally vs a money market fund</h2>"
+    f'<p>A money market fund at a broker is another place to park cash. {_pp_vmfxx()}Money funds aren\'t FDIC-insured, though. See <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings vs money market fund</a> for the trade-offs.</p>'
+    "</div>"
+    + faq_block(_ba_faqs)
+    + f'<div class="prose"><p>Sources: <a href="{e(_ba_b["source_url"])}" rel="nofollow">Barclays online savings page</a>, <a href="{_BAR_TIER_URL}" rel="nofollow">Barclays Tiered Savings page</a> and <a href="{e(_al["source_url"])}" rel="nofollow">Ally Bank savings page</a> (terms read Dec 5, 2026); rates from the CashRate Watch {UPD_S} refresh. Published by Sparta Labs. Not financial advice.</p></div>'
+    + related("/barclays-vs-ally-savings/") + RISK_EXPLAINER + NEWSLETTER
+)
+page("/barclays-vs-ally-savings/",
+     f"Barclays vs Ally: which savings account pays more? ({MONTH}) | {BRAND}",
+     f"Barclays Tiered Savings pays {_ba_upto}{_pp_r(_ba_b)} APY this week and Ally pays {_AL_R}. Fees, support hours, the Barclays bonus, and the gap in dollars.",
+     _ba_body, h1="Barclays vs Ally: which savings account pays more?", faqs=_ba_faqs)
+
+# ---- Raisin vs Ally savings ----
+_ra_r = _get_any("Western Alliance Bank High-Yield Savings via Raisin")
+_ra_pts, _ra_d10, _ra_d50 = _pp_gap(_ra_r, _al)
+_ra_hi = "Raisin" if _ra_r["rate"] > _al["rate"] else ("Ally" if _al["rate"] > _ra_r["rate"] else None)
+_ra_hr, _ra_lr = (_pp_r(_ra_r), _AL_R) if _ra_hi != "Ally" else (_AL_R, _pp_r(_ra_r))
+_ra_top = bool(_rm_hysa) and _rm_hysa[0]["name"] == _ra_r["name"]
+_ra_lock = bool(re.search(r"90-day rate lock", _ra_r.get("notes") or ""))
+_ra_lead_rate = (f"This week {'Western Alliance Bank via Raisin' if _ra_hi == 'Raisin' else 'Ally'} pays more: {_ra_hr} vs {_ra_lr}."
+                 if _ra_hi else f"This week they pay the same: {_AL_R}.")
+_ra_faqs = [
+    ("Is Raisin or Ally better for savings?",
+     _ra_lead_rate + " Ally is a bank you open an account with directly. With Raisin you sign up on Raisin's platform and the account is held at a partner bank, here Western Alliance Bank."),
+    ("Is Raisin a bank?",
+     "No. Raisin is a platform that connects savers with banks and credit unions. It doesn't hold customer funds. Your deposits go to the partner bank, in this case Western Alliance Bank, Member FDIC."),
+    ("How long does the Raisin rate last?",
+     ("New Raisin users get a 90-day rate lock. After that the rate is variable and can change, like Ally's rate. We recheck both every week."
+      if _ra_lock else "Both rates are variable and can change after you open the account. We recheck both every week.")),
+    _AL_WD_FAQ,
+    ("Is my money safe at Raisin or Ally?",
+     "Raisin says deposits for this account sit in a custodial account at Western Alliance Bank for your benefit and qualify for FDIC insurance up to $250,000 per depositor, subject to certain conditions. Raisin itself is not an FDIC-insured bank. " + _AL_SAFE),
+]
+_ra_tbl = (
+    '<div class="tw"><table class="kv"><thead><tr>'
+    "<th></th><th>Western Alliance Bank via Raisin</th><th>Ally Online Savings</th>"
+    "</tr></thead><tbody>"
+    f"<tr><td>APY</td><td>{_pp_r(_ra_r)} (as of {_pp_asof(_ra_r)})</td><td>{_AL_R} (as of {_pp_asof(_al)})</td></tr>"
+    + ("<tr><td>Intro terms</td><td>90-day rate lock for new Raisin users, then variable</td><td>None; variable from day one</td></tr>"
+       if _ra_lock else "<tr><td>Intro terms</td><td>None listed this week; check Raisin's page</td><td>None; variable from day one</td></tr>")
+    + "<tr><td>Monthly fees</td><td>None (no platform or maintenance fees)</td><td>None</td></tr>"
+    f"<tr><td>Minimum deposit</td><td>{e(_ra_r['min_deposit'])}</td><td>None</td></tr>"
+    "<tr><td>Who holds your money</td><td>Western Alliance Bank, through Raisin (not a bank)</td><td>Ally Bank</td></tr>"
+    "<tr><td>Withdrawals</td><td>No withdrawal fees on savings, Raisin says</td><td>Limit of 10 withdrawals per statement cycle</td></tr>"
+    f"<tr><td>Insurance</td><td>{_ra_r['risk']}, up to $250,000 per depositor through Western Alliance Bank</td><td>{_al['risk']}</td></tr>"
+    "<tr><td>Notable features</td><td>One Raisin login for accounts at many partner banks</td><td>Savings buckets, recurring transfers and round ups; 24/7 call, chat or email</td></tr>"
+    "</tbody></table></div>"
+)
+_ra_body = (
+    '<div class="prose">'
+    f'<p class="lead">{_ra_lead_rate} Western Alliance Bank High-Yield Savings is opened through Raisin. Ally Online Savings is opened with Ally directly. Both are FDIC-insured and both rates are variable.'
+    + (" That Raisin rate is the highest savings rate on our board this week." if _ra_top else "") + "</p>"
+    "<p>Not financial advice.</p>"
+    f'<p class="upd">Updated {UPD_S}</p>'
+    "<h2>This week's rates</h2></div>"
+    + _ra_tbl
+    + '<div class="prose">'
+    "<p>Rates are from Raisin's Western Alliance Bank page and the Ally savings page."
+    + (" Raisin's rate comes with a 90-day lock for new users. After that it can change." if _ra_lock else "") + "</p>"
+    + (f"<p>On $10,000 for a year, the {_ra_pts:.2f}-point gap is about {_ra_d10}. On $50,000 it's about {_ra_d50}, if rates hold.</p>" if _ra_hi else "<p>On $10,000 for a year, the gap is $0.</p>")
+    + "<h2>How a Raisin account works</h2>"
+    "<p>Raisin is a marketplace, not a bank. You sign up once with Raisin, pick a savings account from one of its partner banks, and fund it with as little as $1. Raisin says your money goes into a custodial account at Western Alliance Bank for your benefit. It qualifies for FDIC insurance up to $250,000 per depositor, subject to certain conditions.</p>"
+    "<p>Raisin says it charges no platform or maintenance fees and has no minimum balance. Interest accrues daily and is posted monthly. Raisin is paid by its partner banks, not by you.</p>"
+    "<h2>Which one fits</h2>"
+    "<ul>"
+    + (f"<li><b>You want the higher rate between the two:</b> {'Western Alliance Bank via Raisin' if _ra_hi == 'Raisin' else 'Ally'}, at {_ra_hr} vs {_ra_lr} this week.</li>" if _ra_hi else "")
+    + "<li><b>You'd rather deal with one company:</b> Ally. You open, fund and manage the account with Ally itself, and its support runs 24/7.</li>"
+    + _AL_GOALS
+    + "<li><b>You keep more than $250,000 in savings:</b> Raisin lets you open accounts at several partner banks under one login, which makes it easier to stay under the FDIC limit at each bank.</li>"
+    + ("<li><b>You plan to leave the money a long time:</b> the 90-day lock only covers the first 90 days. After that, both rates float. Compare again when the lock ends.</li>" if _ra_lock else "")
+    + '<li><b>You want to see how promos work first:</b> read <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs base rate</a>.</li>'
+    "</ul>"
+    "<h2>Raisin and Ally vs a money market fund</h2>"
+    f'<p>A money market fund at a broker is another place to park cash. {_pp_vmfxx()}Money funds aren\'t FDIC-insured, though. See <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings vs money market fund</a> for the trade-offs.</p>'
+    "</div>"
+    + faq_block(_ra_faqs)
+    + f'<div class="prose"><p>Sources: <a href="{e(_ra_r["source_url"])}" rel="nofollow">Raisin Western Alliance Bank page</a> and <a href="{e(_al["source_url"])}" rel="nofollow">Ally Bank savings page</a> (terms read Dec 5, 2026); rates from the CashRate Watch {UPD_S} refresh. Published by Sparta Labs. Not financial advice.</p></div>'
+    + related("/raisin-vs-ally-savings/") + RISK_EXPLAINER + NEWSLETTER
+)
+page("/raisin-vs-ally-savings/",
+     f"Raisin vs Ally: which savings account pays more? ({MONTH}) | {BRAND}",
+     f"Western Alliance Bank via Raisin pays {_pp_r(_ra_r)} APY this week and Ally pays {_AL_R}. How a Raisin account works, FDIC coverage, and the gap in dollars.",
+     _ra_body, h1="Raisin vs Ally: which savings account pays more?", faqs=_ra_faqs)
 
 
 # About / Disclosures
