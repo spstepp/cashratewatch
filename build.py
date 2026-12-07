@@ -434,6 +434,8 @@ W1_TOP_COPY = {
     "/raisin-vs-ally-savings/": "Get one email a week when top savings rates like these change.",
     "/raisin-vs-everbank-savings/": "Get one email a week when top savings rates like these change.",
     "/barclays-vs-synchrony-savings/": "Get one email a week when online savings rates like these change.",
+    "/raisin-vs-synchrony-savings/": "Get one email a week when top savings rates like these change.",
+    "/everbank-vs-barclays-savings/": "Get one email a week when online savings rates like these change.",
 }
 
 def newsletter_top(path):
@@ -514,6 +516,8 @@ COMPARE = [("/usdc-vs-high-yield-savings/", "USDC vs high-yield savings"), ("/be
            ("/raisin-vs-ally-savings/", "Raisin vs Ally savings"),
            ("/raisin-vs-everbank-savings/", "Raisin vs EverBank savings"),
            ("/barclays-vs-synchrony-savings/", "Barclays vs Synchrony savings"),
+           ("/raisin-vs-synchrony-savings/", "Raisin vs Synchrony savings"),
+           ("/everbank-vs-barclays-savings/", "EverBank vs Barclays savings"),
            ("/rate-changes/", "What moved this week")]
 def related(here):
     return ('<div class="box rel"><b>Compare:</b> ' + "".join(f'<a href="{p}">{e(l)}</a>' for p, l in COMPARE if p != here) + '</div>')
@@ -712,7 +716,8 @@ for path, cat, h1, title, intro in CATS:
                      '<p>CIT Bank and more LendingClub: <a href="/cit-bank-vs-marcus-savings/">CIT Bank vs Marcus</a> and <a href="/lendingclub-vs-ally-savings/">LendingClub (now Happen Bank) vs Ally</a> savings.</p>'
                      '<p>CIT Bank and E*TRADE vs Ally: <a href="/cit-bank-vs-ally-savings/">CIT Bank vs Ally</a> and <a href="/etrade-vs-ally-savings/">E*TRADE vs Ally</a> savings.</p>'
                      '<p>Barclays and Raisin vs Ally: <a href="/barclays-vs-ally-savings/">Barclays vs Ally</a> and <a href="/raisin-vs-ally-savings/">Raisin vs Ally</a> savings.</p>'
-                     '<p>Raisin vs EverBank and Barclays vs Synchrony: <a href="/raisin-vs-everbank-savings/">Raisin vs EverBank</a> and <a href="/barclays-vs-synchrony-savings/">Barclays vs Synchrony</a> savings.</p></div>')
+                     '<p>Raisin vs EverBank and Barclays vs Synchrony: <a href="/raisin-vs-everbank-savings/">Raisin vs EverBank</a> and <a href="/barclays-vs-synchrony-savings/">Barclays vs Synchrony</a> savings.</p>'
+                     '<p>Raisin vs Synchrony and EverBank vs Barclays: <a href="/raisin-vs-synchrony-savings/">Raisin vs Synchrony</a> and <a href="/everbank-vs-barclays-savings/">EverBank vs Barclays</a> savings.</p></div>')
     elif path == "/money-market/":
         extra_rel = ('<div class="prose"><p>Related: <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a> and the <a href="/best-money-market-funds/">Vanguard vs Schwab vs Fidelity hub</a>.</p></div>')
     elif path == "/treasury-bills/":
@@ -4807,6 +4812,178 @@ page("/barclays-vs-synchrony-savings/",
      f"Synchrony pays {_pp_r(_bs_s)} APY this week and Barclays Tiered Savings pays {_bs_upto}{_pp_r(_bs_b)}. Fees, ATM access, the Barclays bonus, and the gap in dollars." if _bs_hi != "Barclays"
      else f"Barclays Tiered Savings pays {_bs_upto}{_pp_r(_bs_b)} APY this week and Synchrony pays {_pp_r(_bs_s)}. Fees, ATM access, the Barclays bonus, and the gap in dollars.",
      _bs_body, h1="Barclays vs Synchrony: which savings account pays more?", faqs=_bs_faqs)
+
+# ---- Raisin vs Synchrony and EverBank vs Barclays savings (added 2026-12-07 daily build) ----
+# Rates, minimums and as-of dates come from rates_seed.csv rows at build time, so the weekly refresh updates them.
+# Rates confirmed Dec 7, 2026 by plain fetch against the Dec 1 seed rows: Raisin Western Alliance Bank page 4.35%; EverBank
+# Performance Savings page 4.20% (new accounts); Barclays online savings page up to 3.65% (tier APYs dated 10/07/2026);
+# Synchrony High Yield Savings 3.75% APY from Synchrony's own public rates feed (api.syf.com retailBank/products, HYS maxAPY),
+# which its JS-only savings page loads. Non-rate facts re-read Dec 7, 2026 by plain fetch: Raisin (90-day rate lock for new
+# users, custodial account at Western Alliance Bank, FDIC up to $250,000 per depositor); EverBank (new-account APY, no monthly
+# maintenance fee, compounded daily, mobile deposits up to $50,000 a day, no bonus offer on the savings page); Barclays (no
+# monthly fees, no minimum to open, compounded daily, $200 bonus with $25,000 held 120 days, offer through 01/31/2027,
+# Barclays Bank Delaware); Synchrony ($2,000 mobile deposit limit, ATM fee refunds up to $5, no minimums, no monthly fees).
+# Raisin fee and posting terms from the Dec 6 read; Barclays phone hours from the Dec 5 read; Synchrony support hours from the
+# Nov 30 read (_BB["synchrony"]); EverBank facts in _BB["everbank"]. Plain raisin.com link; no affiliate links or bonus codes.
+_rs_r = _get_any("Western Alliance Bank High-Yield Savings via Raisin")
+_rs_s = _get_any("Synchrony High Yield Savings")
+_RS_SY = _BB["synchrony"]
+_rs_pts, _rs_d10, _rs_d50 = _pp_gap(_rs_r, _rs_s)
+_rs_hi = "Raisin" if _rs_r["rate"] > _rs_s["rate"] else ("Synchrony" if _rs_s["rate"] > _rs_r["rate"] else None)
+_rs_hr, _rs_lr = (_pp_r(_rs_r), _pp_r(_rs_s)) if _rs_hi != "Synchrony" else (_pp_r(_rs_s), _pp_r(_rs_r))
+_rs_top = bool(_rm_hysa) and _rm_hysa[0]["name"] == _rs_r["name"]
+_rs_lock = bool(re.search(r"90-day rate lock", _rs_r.get("notes") or ""))
+_rs_hn = "Western Alliance Bank via Raisin" if _rs_hi == "Raisin" else "Synchrony"
+_rs_lead_rate = (f"This week {_rs_hn} pays more: {_rs_hr} vs {_rs_lr}." if _rs_hi
+                 else f"This week they pay the same: {_pp_r(_rs_s)}.")
+_rs_faqs = [
+    ("Is Raisin or Synchrony better for savings?",
+     _rs_lead_rate + " Synchrony is a bank you open an account with directly, and it offers an optional ATM card. With Raisin you sign up on Raisin's platform and the account is held at a partner bank, here Western Alliance Bank."),
+    ("Is Raisin a bank?",
+     "No. Raisin is a platform that connects savers with banks and credit unions. It doesn't hold customer funds. Your deposits go to the partner bank, in this case Western Alliance Bank, Member FDIC."),
+    ("How long do these rates last?",
+     ("New Raisin users get a 90-day rate lock. After that the rate is variable and can change. Synchrony's rate is variable from day one. We recheck both every week."
+      if _rs_lock else "Both rates are variable and can change after you open the account. We recheck both every week.")),
+    ("Can I use an ATM with these accounts?",
+     "Synchrony offers an optional ATM card for Plus or Accel ATMs and refunds other banks' domestic ATM fees up to $5 per statement cycle. Raisin's Western Alliance Bank page doesn't mention an ATM card."),
+    ("Is my money safe at Raisin or Synchrony?",
+     "Raisin says deposits for this account sit in a custodial account at Western Alliance Bank for your benefit and qualify for FDIC insurance up to $250,000 per depositor, subject to certain conditions. Raisin itself is not an FDIC-insured bank. Synchrony Bank is FDIC-insured, up to $250,000 per depositor, per ownership category."),
+]
+_rs_tbl = (
+    '<div class="tw"><table class="kv"><thead><tr>'
+    "<th></th><th>Western Alliance Bank via Raisin</th><th>Synchrony High Yield Savings</th>"
+    "</tr></thead><tbody>"
+    f"<tr><td>APY</td><td>{_pp_r(_rs_r)} (as of {_pp_asof(_rs_r)})</td><td>{_pp_r(_rs_s)} (as of {_pp_asof(_rs_s)})</td></tr>"
+    + ("<tr><td>Intro terms</td><td>90-day rate lock for new Raisin users, then variable</td><td>None; variable from day one</td></tr>"
+       if _rs_lock else "<tr><td>Intro terms</td><td>None listed this week; check Raisin's page</td><td>None; variable from day one</td></tr>")
+    + "<tr><td>Monthly fees</td><td>None (no platform or maintenance fees)</td><td>None</td></tr>"
+    f"<tr><td>Minimum deposit</td><td>{e(_rs_r['min_deposit'])}</td><td>{e(_RS_SY['minimum'])}</td></tr>"
+    "<tr><td>Who holds your money</td><td>Western Alliance Bank, through Raisin (not a bank)</td><td>Synchrony Bank</td></tr>"
+    f"<tr><td>Moving money</td><td>No withdrawal fees on savings, Raisin says</td><td>{e(_RS_SY['moves'])}</td></tr>"
+    f"<tr><td>Insurance</td><td>{_rs_r['risk']}, up to $250,000 per depositor through Western Alliance Bank</td><td>{_rs_s['risk']}</td></tr>"
+    f"<tr><td>Notable features</td><td>One Raisin login for accounts at many partner banks</td><td>{e(_RS_SY['features'])}</td></tr>"
+    "</tbody></table></div>"
+)
+_rs_body = (
+    '<div class="prose">'
+    f'<p class="lead">{_rs_lead_rate} Western Alliance Bank High-Yield Savings is opened through Raisin. Synchrony High Yield Savings is opened with Synchrony Bank directly. Both are FDIC-insured and both rates are variable.'
+    + (" That Raisin rate is the highest savings rate on our board this week." if _rs_top else "") + "</p>"
+    "<p>Not financial advice.</p>"
+    f'<p class="upd">Updated {UPD_S}</p>'
+    "<h2>This week's rates</h2></div>"
+    + _rs_tbl
+    + '<div class="prose">'
+    "<p>Rates are from Raisin's Western Alliance Bank page and Synchrony's High Yield Savings page."
+    + (" Raisin's rate comes with a 90-day lock for new users. After that it can change." if _rs_lock else "")
+    + "</p>"
+    + (f"<p>On $10,000 for a year, the {_rs_pts:.2f}-point gap is about {_rs_d10}. On $50,000 it's about {_rs_d50}, if rates hold.</p>" if _rs_hi else "<p>On $10,000 for a year, the gap is $0.</p>")
+    + "<h2>How a Raisin account works</h2>"
+    "<p>Raisin is a marketplace, not a bank. You sign up once with Raisin, pick a savings account from one of its partner banks, and fund it with as little as $1. Raisin says your money goes into a custodial account at Western Alliance Bank for your benefit. It qualifies for FDIC insurance up to $250,000 per depositor, subject to certain conditions.</p>"
+    "<p>Raisin says it charges no platform or maintenance fees and has no minimum balance. Interest accrues daily and is posted monthly. Raisin is paid by its partner banks, not by you.</p>"
+    "<h2>Which one fits</h2>"
+    "<ul>"
+    + (f"<li><b>You want the higher rate between the two:</b> {_rs_hn}, at {_rs_hr} vs {_rs_lr} this week.</li>" if _rs_hi else "")
+    + "<li><b>You want ATM access to savings:</b> Synchrony offers an optional ATM card and refunds up to $5 a statement cycle in other banks' ATM fees.</li>"
+    + "<li><b>You'd rather deal with one company:</b> Synchrony. You open, fund and manage the account with the bank itself.</li>"
+    + "<li><b>You want a banker late in the evening:</b> Synchrony's bankers answer until 10 pm ET on weekdays.</li>"
+    + "<li><b>You keep more than $250,000 in savings:</b> Raisin lets you open accounts at several partner banks under one login, which makes it easier to stay under the FDIC limit at each bank.</li>"
+    + ("<li><b>You plan to leave the money a long time:</b> the 90-day lock only covers the first 90 days. After that, both rates float. Compare again when the lock ends.</li>" if _rs_lock else "")
+    + '<li><b>You want to see how promos work first:</b> read <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs base rate</a>.</li>'
+    "</ul>"
+    "<h2>Raisin and Synchrony vs a money market fund</h2>"
+    f'<p>A money market fund at a broker is another place to park cash. {_pp_vmfxx()}Money funds aren\'t FDIC-insured, though. See <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings vs money market fund</a> for the trade-offs.</p>'
+    "</div>"
+    + faq_block(_rs_faqs)
+    + f'<div class="prose"><p>Sources: <a href="{e(_rs_r["source_url"])}" rel="nofollow">Raisin Western Alliance Bank page</a> and <a href="{e(_rs_s["source_url"])}" rel="nofollow">{e(_RS_SY["src"])}</a> (terms read Dec 7, 2026); rates from the CashRate Watch {UPD_S} refresh. Published by Sparta Labs. Not financial advice.</p></div>'
+    + related("/raisin-vs-synchrony-savings/") + RISK_EXPLAINER + NEWSLETTER
+)
+page("/raisin-vs-synchrony-savings/",
+     f"Raisin vs Synchrony: which savings account pays more? ({MONTH}) | {BRAND}",
+     f"Western Alliance Bank via Raisin pays {_pp_r(_rs_r)} APY this week and Synchrony pays {_pp_r(_rs_s)}. How a Raisin account works, ATM access, FDIC coverage, and the gap in dollars.",
+     _rs_body, h1="Raisin vs Synchrony: which savings account pays more?", faqs=_rs_faqs)
+
+# ---- EverBank vs Barclays savings ----
+_eb_e = _get_any("EverBank Performance Savings")
+_eb_b = _get_any("Barclays Tiered Savings")
+_EBB_EV = _BB["everbank"]
+_eb_pts, _eb_d10, _eb_d50 = _pp_gap(_eb_e, _eb_b)
+_eb_hi = "EverBank" if _eb_e["rate"] > _eb_b["rate"] else ("Barclays" if _eb_b["rate"] > _eb_e["rate"] else None)
+_eb_hr, _eb_lr = (_pp_r(_eb_e), _pp_r(_eb_b)) if _eb_hi != "Barclays" else (_pp_r(_eb_b), _pp_r(_eb_e))
+_eb_tier = bool(re.search(r"tiered", (_eb_b.get("notes") or "") + _eb_b["name"], re.I))
+_eb_upto = "up to " if _eb_tier else ""
+_eb_bonus = UPD_ISO <= "2027-01-31"          # Barclays' $200 offer runs through 01/31/2027
+_eb_bonus_gap = 25000 * _eb_pts / 100
+_eb_min_b = "No minimum to open" if (_eb_b["min_deposit"] or "").strip() == "$0" else e(_eb_b["min_deposit"])
+_eb_lead_rate = (f"This week {_eb_hi} pays more: {_eb_upto if _eb_hi == 'Barclays' else ''}{_eb_hr} vs {_eb_upto if _eb_hi == 'EverBank' else ''}{_eb_lr}." if _eb_hi
+                 else f"This week they pay the same: {_pp_r(_eb_e)}.")
+_eb_faqs = [
+    ("Is EverBank or Barclays better for savings?",
+     _eb_lead_rate + (" Barclays pays by balance tier, so check its page for the rate on your balance." if _eb_tier else "")
+     + " Neither charges a monthly fee or needs a minimum to open, and both are FDIC-insured."),
+    _EB_FAQ,
+    ("How does the Barclays Tiered Savings rate work?",
+     "The APY you earn depends on the tier your end-of-day balance falls into. Barclays says the same rate may apply to more than one tier and that tiers can change without notice. Check Barclays' Tiered Savings page for the current tiers."),
+] + ([
+    ("How does the Barclays $200 savings bonus work?",
+     "Barclays says new Tiered Savings customers who open an account by Jan 31, 2027, deposit at least $25,000 within 30 days and keep at least $25,000 in it for 120 days in a row get a $200 bonus, paid about 60 days later and taxed as interest. Current and past Barclays savings or CD customers don't qualify. Check the full terms on Barclays' page."),
+] if _eb_bonus else []) + [
+    ("Is my money safe at EverBank or Barclays?",
+     "EverBank is an FDIC-insured bank, with coverage up to the legal limit per depositor, per bank, per ownership category. Barclays Online Banking is provided by Barclays Bank Delaware, Member FDIC, and deposits are insured up to the maximum allowed by law."),
+]
+_eb_tbl = (
+    '<div class="tw"><table class="kv"><thead><tr>'
+    "<th></th><th>EverBank Performance Savings</th><th>Barclays Tiered Savings</th>"
+    "</tr></thead><tbody>"
+    f"<tr><td>APY</td><td>{_pp_r(_eb_e)} (as of {_pp_asof(_eb_e)})</td><td>{'Up to ' if _eb_tier else ''}{_pp_r(_eb_b)} (as of {_pp_asof(_eb_b)})</td></tr>"
+    + ("<tr><td>How the rate is set</td><td>New-account APY on all balances; may not apply to existing accounts</td><td>By balance tier. Check Barclays' page for the rate on your balance.</td></tr>" if _eb_tier
+       else "<tr><td>How the rate is set</td><td>New-account APY on all balances; may not apply to existing accounts</td><td>Variable</td></tr>")
+    + ("<tr><td>New-customer offer</td><td>None on EverBank's savings page</td><td>$200 bonus with $25,000 held 120 days (open by Jan 31, 2027)</td></tr>"
+       if _eb_bonus else "<tr><td>New-customer offer</td><td>None on EverBank's savings page</td><td>Check Barclays' page</td></tr>")
+    + "<tr><td>Monthly fees</td><td>No monthly maintenance fee</td><td>None</td></tr>"
+    f"<tr><td>Minimum deposit</td><td>$0 to open; no minimum balance</td><td>{_eb_min_b}</td></tr>"
+    "<tr><td>Customer support</td><td>By phone and online</td><td>Phone 8 am to 8 pm ET, seven days a week</td></tr>"
+    f"<tr><td>Moving money</td><td>{e(_EBB_EV['moves'])}</td><td>Direct deposits and online transfers</td></tr>"
+    f"<tr><td>Insurance</td><td>{_eb_e['risk']}</td><td>{_eb_b['risk']} (Barclays Bank Delaware)</td></tr>"
+    "<tr><td>Notable features</td><td>Interest compounded daily; financial centers in Florida, California and New York for in-person deposits</td><td>Interest compounded daily, credited monthly</td></tr>"
+    "</tbody></table></div>"
+)
+_eb_body = (
+    '<div class="prose">'
+    f'<p class="lead">{_eb_lead_rate} EverBank Performance Savings and Barclays Tiered Savings both skip monthly fees and minimums to open. Both are FDIC-insured and both rates are variable.</p>'
+    "<p>Not financial advice.</p>"
+    f'<p class="upd">Updated {UPD_S}</p>'
+    "<h2>This week's rates</h2></div>"
+    + _eb_tbl
+    + '<div class="prose">'
+    "<p>Rates are from EverBank's Performance Savings page and Barclays' savings page. EverBank's rate is for new accounts."
+    + (" Barclays shows an \"up to\" rate and pays by balance tier. Its footnote dates the tier APYs Oct 7, 2026, so confirm the rate for your balance on its page before you move money." if _eb_tier else "")
+    + "</p>"
+    + (f"<p>On $10,000 for a year, the {_eb_pts:.2f}-point gap is about {_eb_d10}. On $50,000 it's about {_eb_d50}, if rates hold.</p>" if _eb_hi else "<p>On $10,000 for a year, the gap is $0.</p>")
+    + ("<h2>The Barclays $200 bonus</h2>"
+       "<p>Barclays offers new Tiered Savings customers a $200 bonus through Jan 31, 2027. You need to deposit at least $25,000 within 30 days of opening and keep the balance at $25,000 or more for 120 days in a row. Barclays adds the bonus about 60 days after that, and it's taxed as interest. If you've had a Barclays savings account or CD before, you don't qualify.</p>"
+       + (f"<p>For scale: on $25,000, a year of EverBank's {_eb_pts:.2f}-point edge over Barclays' top rate is about ${_eb_bonus_gap:,.0f}, and more if your balance lands in a lower Barclays tier. Check Barclays' tiers before you weigh the bonus against that edge.</p>" if _eb_hi == "EverBank" and _eb_bonus_gap < 200
+          else (f"<p>For scale: on $25,000, a year of the {_eb_pts:.2f}-point rate gap is about ${_eb_bonus_gap:,.0f}. If you'd park $25,000 at Barclays anyway, the bonus adds more than that in year one.</p>" if _eb_hi == "Barclays" and _eb_bonus_gap < 200 else ""))
+       if _eb_bonus else "")
+    + "<h2>Which one fits</h2>"
+    "<ul>"
+    + (f"<li><b>You want the higher rate between the two:</b> {_eb_hi}, at {_eb_upto if _eb_hi == 'Barclays' else ''}{_eb_hr} vs {_eb_upto if _eb_hi == 'EverBank' else ''}{_eb_lr} this week.</li>" if _eb_hi else "")
+    + ("<li><b>You can park $25,000 or more for four months:</b> Barclays, if you're new to it. The $200 bonus needs that balance for 120 days.</li>" if _eb_bonus else "")
+    + _EB_FIT + _EB_DEP
+    + "<li><b>You want to reach someone on weekends:</b> Barclays answers the phone 8 am to 8 pm ET, seven days a week.</li>"
+    + '<li><b>You want to see how promos work first:</b> read <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs base rate</a>.</li>'
+    "</ul>"
+    "<h2>EverBank and Barclays vs a money market fund</h2>"
+    f'<p>A money market fund at a broker is another place to park cash. {_pp_vmfxx()}Money funds aren\'t FDIC-insured, though. See <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings vs money market fund</a> for the trade-offs.</p>'
+    "</div>"
+    + faq_block(_eb_faqs)
+    + f'<div class="prose"><p>Sources: <a href="{e(_eb_e["source_url"])}" rel="nofollow">EverBank Performance Savings page</a>, <a href="{e(_eb_b["source_url"])}" rel="nofollow">Barclays online savings page</a> and <a href="{_BAR_TIER_URL}" rel="nofollow">Barclays Tiered Savings page</a> (terms read Dec 7, 2026); rates from the CashRate Watch {UPD_S} refresh. Published by Sparta Labs. Not financial advice.</p></div>'
+    + related("/everbank-vs-barclays-savings/") + RISK_EXPLAINER + NEWSLETTER
+)
+page("/everbank-vs-barclays-savings/",
+     f"EverBank vs Barclays: which savings account pays more? ({MONTH}) | {BRAND}",
+     f"EverBank pays {_pp_r(_eb_e)} APY this week and Barclays Tiered Savings pays {_eb_upto}{_pp_r(_eb_b)}. Fees, the Barclays bonus, deposit limits, and the gap in dollars." if _eb_hi != "Barclays"
+     else f"Barclays Tiered Savings pays {_eb_upto}{_pp_r(_eb_b)} APY this week and EverBank pays {_pp_r(_eb_e)}. Fees, the Barclays bonus, deposit limits, and the gap in dollars.",
+     _eb_body, h1="EverBank vs Barclays: which savings account pays more?", faqs=_eb_faqs)
 
 
 # About / Disclosures
