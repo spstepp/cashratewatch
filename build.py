@@ -550,13 +550,28 @@ def meta_desc(text, limit=155):
             cut += "."
     return cut
 
-def schema_head(page_desc, items=None, faqs=None):
+_UPD_RE = re.compile(r'<p class="upd">Updated ([A-Z][a-z]{2} \d{1,2}, \d{4})')
+
+def printed_updated_iso(body):
+    """ISO date of the first printed 'Updated <date>' line in the page body, or None."""
+    m = _UPD_RE.search(body)
+    if not m:
+        return None
+    try:
+        return datetime.strptime(m.group(1), "%b %d, %Y").strftime("%Y-%m-%d")
+    except ValueError:
+        return None
+
+def schema_head(page_desc, items=None, faqs=None, page_url=None, page_title=None, modified=None):
     graph = [
         {"@type": "Organization", "@id": f"{BASE}/#org", "name": BRAND,
          "url": BASE + "/", "parentOrganization": {"@type": "Organization", "name": PUBLISHER}},
         {"@type": "WebSite", "@id": f"{BASE}/#website", "name": BRAND, "url": BASE + "/",
          "description": page_desc, "publisher": {"@id": f"{BASE}/#org"}},
     ]
+    if modified and page_url:
+        graph.append({"@type": "WebPage", "@id": f"{page_url}#webpage", "url": page_url, "name": page_title,
+                      "isPartOf": {"@id": f"{BASE}/#website"}, "dateModified": modified})
     if items:
         graph.append({
             "@type": "ItemList",
@@ -609,7 +624,7 @@ def page(path, title, desc, body, h1=None, items=None, faqs=None):
 <meta property="og:type" content="website"><meta property="og:site_name" content="{BRAND}">
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{url}"><meta name="twitter:card" content="summary">
-{schema_head(desc, items, faqs)}
+{schema_head(desc, items, faqs, url, title, printed_updated_iso(body))}
 <style>{CSS}</style></head><body>
 <header class="top"><div class="wrap"><a class="logo" href="/"><img src="/favicon.svg" alt="">{BRAND}</a><nav>{nav}</nav></div></header>
 <main class="wrap">{('<h1>'+e(h1)+'</h1>') if h1 else ''}{body}</main>
