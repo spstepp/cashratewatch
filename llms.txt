@@ -1,0 +1,20 @@
+# CashRate Watch
+> A weekly US comparison of where to park cash: high-yield savings, money market funds, broker cash, Treasury bills, CDs and USDC rewards, each with a risk label and a source link. Rates are read from the provider's own page. Not financial advice.
+
+## Rate tables
+- [Savings](https://cashratewatch.com/savings/)
+- [Money market funds](https://cashratewatch.com/money-market/)
+- [Treasury bills](https://cashratewatch.com/treasury-bills/)
+- [Broker cash](https://cashratewatch.com/broker-cash/)
+- [CD rates](https://cashratewatch.com/cd-rates/)
+- [USDC rewards](https://cashratewatch.com/usdc-rewards/)
+
+## Comparisons
+- [High-yield savings vs money market funds](https://cashratewatch.com/high-yield-savings-vs-money-market-fund/)
+- [CDs vs T-bills](https://cashratewatch.com/cds-vs-t-bills/)
+- [T-bills vs money market funds](https://cashratewatch.com/t-bills-vs-money-market-funds/)
+- [What moved this week](https://cashratewatch.com/rate-changes/)
+
+## About
+- [How we collect rates](https://cashratewatch.com/about/)
+- [Disclosures](https://cashratewatch.com/disclosures/)
