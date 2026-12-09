@@ -706,6 +706,10 @@ for path, cat, h1, title, intro in CATS:
         top_s += ". These are auction results, not the Treasury's daily secondary-market yields."
         lead = top_s + " " + intro
         faqs = [("What is the highest T-bill rate this week?", f"{top_s} Updated {UPD_S}.")]
+    if path == "/money-market/":
+        faqs = [("What is a money market fund, and how is it different from a savings account?", intro)]
+    elif path == "/broker-cash/":
+        faqs = [("What happens to uninvested cash in a brokerage account?", intro)]
     extra_rel = ""
     if path == "/savings/" and rs:
         def _sv(r):
@@ -798,7 +802,7 @@ if bc and mm:
     if _sweep:
         _gap = _top_mm["rate"] - _sweep["rate"]
         _gap_line = (f'<p>On $10,000 left in a {e(_sweep["rate_apy"])}% default sweep for a year, moving it to the top money market fund '
-                     f'at this week\'s yield would earn roughly ${_gap / 100 * 10000:,.0f} more, if the yield held all year (it won\'t exactly; yields move weekly).</p>')
+                     f'at its {e(UPD_S)} yield would earn roughly ${_gap / 100 * 10000:,.0f} more, if the yield held all year (it won\'t exactly; yields move weekly).</p>')
     _top_is_paid = bool(_fee_re.search(_top_bc.get("notes") or ""))
     bc_cmp = (f'<div class="prose"><h2>Broker cash sweep yield comparison</h2>'
               f'<p>The same idle cash can earn very different amounts depending on where your broker parks it. Rates as of {e(UPD_S)}.</p></div>'
@@ -806,26 +810,26 @@ if bc and mm:
               '<div class="prose">' + _gap_line +
               '<h2>Best place for cash after selling stocks</h2><ul>'
               '<li><b>Leaving it in the account for a while:</b> buy a money market fund at the same broker. You avoid a bank transfer, and you can usually sell it and buy stock again the next trading day.</li>'
-              '<li><b>Need it for a near-term bill or emergency fund:</b> an FDIC-insured high-yield savings account is the plainer choice. See <a href="/savings/">this week\'s savings rates</a>.</li>'
+              '<li><b>Need it for a near-term bill or emergency fund:</b> an FDIC-insured high-yield savings account is the plainer choice. See <a href="/savings/">savings rates</a>.</li>'
               '<li><b>Won\'t need it for a few months:</b> T-bills lock a rate for the term, and the interest is exempt from state and local tax. See <a href="/treasury-bills/">T-bill auction rates</a> and <a href="/t-bills-vs-money-market-funds/">T-bills vs money market funds</a>.</li>'
               '<li><b>Check the default.</b> After a sale the cash usually lands in your broker\'s default sweep or settlement fund. If that pays near zero, it will stay there until you move it.</li>'
               '</ul></div>')
-    _a1 = (f'This week the highest broker cash rate we list is {_top_bc["name"]} at {_top_bc["rate_apy"]}%'
+    _a1 = (f'The highest broker cash rate we list is {_top_bc["name"]} at {_top_bc["rate_apy"]}%'
            + (" (it requires a paid subscription)" if _top_is_paid else "")
            + (f'; the highest with no paid plan is {_free["name"]} at {_free["rate_apy"]}%' if (_free and _free is not _top_bc) else "")
            + f'. The top money market fund we track, {_top_mm["name"]}, has a {_top_mm["rate_apy"]}% 7-day yield'
            + (f', versus {_sweep["rate_apy"]}% in {_sweep["name"]}' if _sweep else "") + f'. Rates as of {UPD_S}.')
     _a2 = ('If the money stays at your broker, a money market fund there usually pays far more than a default sweep and is easy to move back into stocks. '
            'If you need it soon or want FDIC insurance, use a high-yield savings account; if you can wait a few months, T-bills lock a rate and skip state tax. '
-           f'Top money market yield this week: {_top_mm["rate_apy"]}% ({_top_mm["name"]}). Information only, not financial advice.')
+           f'Top money market yield as of {UPD_S}: {_top_mm["rate_apy"]}% ({_top_mm["name"]}). Information only, not financial advice.')
     _a3 = ('Broker cash sweep programs place cash at partner banks, so it is usually FDIC-insured up to the limits. '
            'Money market funds are securities: they are covered by SIPC at the broker, not by the FDIC. Check each row\'s protection label.')
-    bc_faqs = [("What is the best broker cash sweep yield this week?", _a1),
+    bc_faqs = [("What is the best broker cash sweep yield?", _a1),
                ("Where should I put cash after selling stocks?", _a2),
                ("Is broker sweep cash FDIC insured?", _a3)]
 body = f"""{upd(len(bc) + len(mm))}<div class="prose">
-<p class="lead">Your brokerage may be paying you almost nothing on idle cash. Compare what the major brokers pay on uninvested cash this week with the money market funds you can buy instead.</p>
-<h2>Broker cash rates this week</h2></div>{table(bc, filters=False)}<div class="prose">
+<p class="lead">Your brokerage may be paying you almost nothing on idle cash. Compare what the major brokers pay on uninvested cash, as of the dates shown, with the money market funds you can buy instead.</p>
+<h2>Broker cash rates</h2></div>{table(bc, filters=False)}<div class="prose">
 <ul>
 <li><b>Default sweeps can be tiny.</b> Schwab's standard sweep for uninvested brokerage cash pays {pct("Schwab brokerage uninvested cash (Bank Sweep)")} APY (<a href="https://www.schwab.com/cash-investments" rel="nofollow noopener">Schwab</a>). Schwab's own Prime Advantage money fund (SWVXX) yields {pct("Schwab Prime Advantage Money Fund (SWVXX)")}, but you have to buy it yourself.</li>
 <li><b>Some top rates cost a subscription.</b> Robinhood's {pct("Robinhood Gold High-Yield Cash")} requires Robinhood Gold ($5/month). Public's base rate is {pct("Public High-Yield Cash Account")}; its higher advertised rate needs a paid membership.</li>
@@ -836,7 +840,7 @@ body = f"""{upd(len(bc) + len(mm))}<div class="prose">
 <p>Money market funds are SIPC-covered securities, not FDIC deposits; see the risk labels below. Some funds have minimums (Vanguard's are $3,000, except VMFXX used as the brokerage settlement fund, which has none).</p>
 <p>Related: <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a>.</p></div>{bc_cmp}{faq_block(bc_faqs)}{RISK_EXPLAINER}{NEWSLETTER}"""
 page("/best-broker-cash-rates/", f"Best broker cash sweep rates ({UPD.strftime('%B %Y')}) | {BRAND}",
-     "What Robinhood, Wealthfront, Betterment, Public, IBKR and Schwab pay on uninvested cash this week, and money market funds that beat a 0.01% default sweep.",
+     "What Robinhood, Wealthfront, Betterment, Public, IBKR and Schwab pay on uninvested cash, and money market funds that beat a 0.01% default sweep.",
      body, h1="Best broker cash rates", faqs=bc_faqs)
 
 # ---------- comparison pages generated from this week's CSV ----------
@@ -992,6 +996,22 @@ if HY and MM:
     lead_txt = (f"money market funds are ahead by {abs(diff):.2f} points at the median" if diff > 0.005 else
                 f"savings accounts are ahead by {abs(diff):.2f} points at the median" if diff < -0.005 else "the medians are about the same")
     rows = sorted(HY[:5] + MM, key=lambda r: -r["rate"])
+    # FAQ text reuses wording already on this page: Q1 is the lead sentence, Q3 the page's own FDIC sentence plus the SIPC risk-label key
+    # (both asserted against the rendered page below). Q2 is generated from the medians and carries no rate figures.
+    _hm_lead = ("A high-yield savings account is a bank deposit. A money market fund is an investment you buy at a brokerage. "
+                "Both pay close to short-term interest rates.")
+    _hm_fund_sec = "A money market fund is a security and is not FDIC-insured."
+    _hm_sipc_key = ("SIPC protects you if the brokerage fails and your assets go missing (up to $500,000, including $250,000 cash). "
+                    "It does not protect against the fund losing value. Government money funds aim for a stable $1 share price, which is not guaranteed.")
+    _hm_ahead = ("Money market funds are ahead of savings accounts at the median." if diff > 0.005 else
+                 "Savings accounts are ahead of money market funds at the median." if diff < -0.005 else
+                 "The medians for savings accounts and money market funds are about the same.")
+    _hm_faqs = [
+        ("What is the difference between a high-yield savings account and a money market fund?", _hm_lead),
+        ("Which pays more this week?",
+         _hm_ahead + " The top savings rates often come with promotions or balance tiers; see the notes in the table."),
+        ("Is a money market fund FDIC-insured?", "No. " + _hm_fund_sec + " " + _hm_sipc_key),
+    ]
     body = f"""{upd(len(rows))}<div class="prose">
 <p class="lead">A high-yield savings account is a bank deposit. A money market fund is an investment you buy at a brokerage. Both pay close to short-term interest rates.</p>
 <h2>This week's numbers</h2></div>
@@ -1016,10 +1036,12 @@ if HY and MM:
 <li>If your cash already sits at a brokerage, a money market fund avoids moving it, and often beats the broker's default cash rate. See <a href="/best-broker-cash-rates/">broker cash rates</a>.</li>
 <li>For money you won't need for a set period, <a href="/t-bills-vs-high-yield-savings/">T-bills</a> are another option.</li></ul>
 <p>See all <a href="/savings/">savings rates</a> and <a href="/best-money-market-funds/">money market fund yields</a>.</p></div>
-{related("/high-yield-savings-vs-money-market-fund/")}{RISK_EXPLAINER}{NEWSLETTER}"""
-    page("/high-yield-savings-vs-money-market-fund/", f"High-yield savings vs money market funds ({MONTH}) | {BRAND}",
+{faq_block(_hm_faqs)}{related("/high-yield-savings-vs-money-market-fund/")}{RISK_EXPLAINER}{NEWSLETTER}"""
+    _hm_plain = re.sub(r"<[^>]+>", "", body.replace(faq_block(_hm_faqs), "") + RISK_EXPLAINER)
+    assert _hm_lead in _hm_plain and _hm_fund_sec in _hm_plain and _hm_sipc_key in _hm_plain, "HYSA vs MMF FAQ wording drifted from the page text"
+    page("/high-yield-savings-vs-money-market-fund/", f"High-yield savings vs money market fund rates this week ({MONTH}) | {BRAND}",
          "This week's top high-yield savings APYs vs money market fund 7-day yields, with how FDIC and SIPC protection, access, minimums and taxes differ.",
-         body, h1="High-yield savings vs money market funds")
+         body, h1="High-yield savings vs money market funds", faqs=_hm_faqs)
 
 # 4) High-yield savings: promo rate vs ongoing rate
 # Tables and figures are read from the current CSV so weekly rebuilds stay in sync.
@@ -3249,7 +3271,7 @@ for i, b in enumerate(_cd_banks):
     where = (f"on terms from {_cd_tl(min(tms))} to {_cd_tl(max(tms))}" if len(tms) > 2
              else f"on its {_cd_join(terms)} {'CD' if len(terms) == 1 else 'CDs'}")
     _cd_lead_bits.append(f"{_cd_bn(b)} pays {hi:.2f}%{' APY' if i == 0 else ''} {where}")
-_cd_lead_rate = _cd_lead_bits[0] + " this week." + ((" " + _cd_join(_cd_lead_bits[1:]) + ".") if len(_cd_lead_bits) > 1 else "")
+_cd_lead_rate = _cd_lead_bits[0] + f" as of {_cd_upd}." + ((" " + _cd_join(_cd_lead_bits[1:]) + ".") if len(_cd_lead_bits) > 1 else "")
 _cd_ranges = []
 for b in _cd_banks:
     rs = [r for r in CD if r["bank"] == b]
@@ -3288,7 +3310,7 @@ _cd_pen_faq = ("Most banks charge a penalty, usually a set number of days of int
                + ("Bread Savings charges 90 days of simple interest on terms under 1 year, 180 days on 12 months to 3 years, and 365 days on 4 years and up. " if _cd_bread else "")
                + "Check each bank's CD page or account agreement for its exact rule.")
 _cd_faqs = [
-    ("What are this week's CD APYs, and for which terms?",
+    ("What are the CD APYs we list, and for which terms?",
      ". ".join(_cd_ranges) + f". Checked {_cd_upd}; confirm on each bank's page before you open a CD."),
     ("Is a fixed-term bond the same thing as a CD?",
      "In US retail banking, yes for most searches. A fixed-term or fixed-rate bond at a bank is a time deposit, which US banks call a certificate of deposit (CD). It's not a Treasury bill, an I bond or a corporate bond."),
@@ -3297,10 +3319,10 @@ _cd_faqs = [
     ("Are CDs FDIC-insured?",
      "CDs at an FDIC member bank are insured up to $250,000 per depositor, per bank, per ownership category, the same as savings. Confirm the bank's FDIC membership on its page."),
     ("What happens if I take the money out before the term ends?", _cd_pen_faq),
-    ("How do CD rates compare to T-bills or I bonds this week?",
+    ("How do CD rates compare to T-bills or I bonds?",
      "They're different products. T-bills are Treasury debt sold at auction, and their interest is exempt from state and local income tax. I bonds are US savings bonds with a rate tied partly to inflation. See the T-bill rates and I bonds vs T-bills pages for those numbers."),
     ("Why aren't Morgan Stanley or Wells Fargo CDs listed?",
-     "Morgan Stanley, Wells Fargo and Encore Bank CDs aren't in this week's table. Check the bank's own CD page for its current APYs."),
+     "Morgan Stanley, Wells Fargo and Encore Bank CDs aren't in the table. Check the bank's own CD page for its current APYs."),
 ]
 _cd_body = (
     '<div class="prose">'
@@ -3308,19 +3330,19 @@ _cd_body = (
     'In US banking, a "fixed-term bond" usually means the same thing. It\'s not a Treasury bill or an I bond.</p>'
     f'<p class="upd">Updated {_cd_upd} &middot; {len(CD)} CD terms at {len(_cd_banks)} FDIC banks</p>'
     "<p>Not financial advice.</p>"
-    "<h2>This week's CD APYs by term</h2></div>"
+    "<h2>CD APYs by term</h2></div>"
     + _cd_tbl + _cd_note
     + '<div class="prose">'
     + ("<h2>Highest APY at common terms</h2><ul>" + "".join(_cd_by_term) + "</ul>" if _cd_by_term else "")
     + "<h2>CD vs high-yield savings</h2>"
     "<p>With a <a href=\"/savings/\">high-yield savings account</a> you can take the money any day, but the APY can change at any time"
-    + (f". The top savings APY this week is {e(_cd_hy['name'])} at {e(_cd_hy['rate_apy'])}% ({UPD_S} check)." if _cd_hy else ".")
+    + (f". The top savings APY we list is {e(_cd_hy['name'])} at {e(_cd_hy['rate_apy'])}% ({UPD_S} check)." if _cd_hy else ".")
     + "</p><p>With a CD, the APY is locked for the term if you hold to maturity. Taking money out early usually costs a penalty, and at maturity "
     "the CD renews at whatever rate the bank offers then unless you choose otherwise. If a CD rate is a short promo or tied to another account, "
     'read it the same way as a <a href="/high-yield-savings-promo-vs-base-rate/">promo savings rate vs the base rate</a>. Side by side: <a href="/cd-vs-high-yield-savings/">CD vs high-yield savings</a>.</p>'
     "<h2>Fixed-term bonds, Treasuries and I bonds</h2>"
     "<p>A fixed-term or fixed-rate bond at a bank is a CD. Treasury bills are a different product: Treasury-backed, sold at auction, and exempt from state "
-    'and local income tax. See <a href="/treasury-bills/">this week\'s T-bill auction rates</a> and <a href="/t-bills-vs-high-yield-savings/">T-bills vs high-yield savings</a>. '
+    'and local income tax. See <a href="/treasury-bills/">T-bill auction rates</a> and <a href="/t-bills-vs-high-yield-savings/">T-bills vs high-yield savings</a>. '
     'For inflation-linked savings bonds, see <a href="/i-bonds-vs-t-bills/">I bonds vs T-bills</a>. Matched terms: <a href="/cds-vs-t-bills/">CDs vs T-bills</a>.</p>'
     "<h2>Insurance</h2>"
     '<p>CDs at an FDIC member bank are deposits, insured up to $250,000 per depositor, per bank, per ownership category (<a href="https://www.fdic.gov/resources/deposit-insurance" rel="nofollow noopener">FDIC</a>). '
@@ -3344,8 +3366,8 @@ _cd_body = (
 _cd_desc = (" ".join(f"{_cd_bn(b)} up to {_cd_top(b)[1]:.2f}%" + ("," if i < len(_cd_banks) - 2 else (" and" if i == len(_cd_banks) - 2 else ""))
                      for i, b in enumerate(_cd_banks)))
 page("/cd-rates/",
-     f"CD rates this week: fixed-term APYs by term | {BRAND}",
-     f"CD APYs this week: {_cd_desc}. Rates by term with FDIC labels and early withdrawal penalties.",
+     f"CD rates: fixed-term APYs by term (updated {_cd_upd}) | {BRAND}",
+     f"CD APYs as of {_cd_upd}: {_cd_desc}. Rates by term with FDIC labels and early withdrawal penalties.",
      _cd_body, h1="CD and fixed-term rates", faqs=_cd_faqs)
 
 
