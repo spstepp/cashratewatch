@@ -355,7 +355,19 @@ RISK_EXPLAINER = """<div class="box risk"><h2 style="margin-top:0">What the risk
 <dt><span class="b b-Not-insured">Not insured</span></dt><dd>Crypto stablecoin rewards (USDC). There is no FDIC or SIPC coverage. You depend on the exchange, the stablecoin issuer, and rules that are still being written.</dd>
 <dt><span class="b b-FDIC-SIPC">FDIC / SIPC</span></dt><dd>A mix. For example, part of the balance is held as brokerage cash (SIPC) and the rest is swept to banks (FDIC).</dd></dl></div>"""
 
-def newsletter(compact=False, box_id="newsletter"):
+# Experiment W2 (Path, 2026-12-08; live by Dec 10, judged Dec 22): on / (top box) and /best-money-market-funds/
+# (W1 top box), say what the email holds and link the newest live issue. Bump SAMPLE_ISSUE_URL when a new issue goes out.
+SAMPLE_ISSUE_URL = "https://cashratewatch.beehiiv.com/p/cashrate-watch-6-where-cash-pays-this-week"
+W2_COPY = {
+    "/": ("The top rate in each type, every week",
+          "One email: the best savings, money fund, T-bill and CD rates, plus what moved."),
+    "/best-money-market-funds/": ("The top rate in each type, every week",
+          "One email: the best money market fund yield, plus the top savings, T-bill and CD rates and what moved."),
+}
+def w2_sample():
+    return f'<p style="margin:8px 0 0"><a href="{e(SAMPLE_ISSUE_URL)}">Read last week’s issue</a></p>'
+
+def newsletter(compact=False, box_id="newsletter", w2=None):
     """'Weekly email, free' box with the beehiiv form. The loader script is emitted only inside this box,
     so it loads only on pages that show the box."""
     if not NEWSLETTER_EMBED:
@@ -364,6 +376,10 @@ def newsletter(compact=False, box_id="newsletter"):
              '<p class="nl-legal">Signups are handled by beehiiv. We never sell your email. '
              '<a href="/privacy/#newsletter">Privacy policy</a></p>')
     id_attr = f' id="{box_id}"' if box_id else ""
+    if compact and w2 in W2_COPY:
+        h, t = W2_COPY[w2]
+        return (f'<div class="box nl nl-compact"{id_attr}><h2 style="margin:0 0 4px;font-size:1.1rem">{e(h)}</h2>'
+                f'<p style="margin:0 0 8px">{e(t)}</p>{embed}{w2_sample()}</div>')
     if compact:
         return (f'<div class="box nl nl-compact"{id_attr}><h2 style="margin:0 0 4px;font-size:1.1rem">Weekly email, free</h2>'
                 f'<p style="margin:0 0 8px">Top rates and what moved, once a week.</p>{embed}</div>')
@@ -371,7 +387,7 @@ def newsletter(compact=False, box_id="newsletter"):
             f'<p>Get the weekly rate check: top rates, what moved, and the latest T-bill auctions. Unsubscribe anytime.</p>{embed}</div>')
 NEWSLETTER = newsletter(compact=True)   # bottom of category / comparison pages
 NEWSLETTER_FULL = newsletter(box_id="newsletter-more")  # home page, below the main table
-NEWSLETTER_TOP = newsletter(compact=True, box_id="newsletter")  # home page, just under the top rate cards
+NEWSLETTER_TOP = newsletter(compact=True, box_id="newsletter", w2="/")  # home page, just under the top rate cards
 
 # Experiment W1 (2026-11-18): on comparison pages, a second copy of the beehiiv form right after the first
 # rate table, with page-specific copy. The bottom box (id="newsletter") stays. Measured as net new active
@@ -447,6 +463,10 @@ def newsletter_top(path):
     embed = (f'<div class="nl-embed"><script async src="{e(BEEHIIV_LOADER)}" data-beehiiv-form="{e(BEEHIIV_FORM_ID)}"></script></div>'
              '<p class="nl-legal">Free. Unsubscribe anytime. Signups are handled by beehiiv. We never sell your email. '
              '<a href="/privacy/#newsletter">Privacy policy</a></p>')
+    if path in W2_COPY:
+        h, t = W2_COPY[path]
+        return (f'<div class="box nl nl-compact nl-top" id="newsletter-top"><h2 style="margin:0 0 4px;font-size:1.1rem">{e(h)}</h2>'
+                f'<p style="margin:0 0 8px">{e(t)}</p>{embed}{w2_sample()}</div>')
     return (f'<div class="box nl nl-compact nl-top" id="newsletter-top"><h2 style="margin:0 0 4px;font-size:1.1rem">Weekly email, free</h2>'
             f'<p style="margin:0 0 8px">{e(W1_TOP_COPY[path])}</p>{embed}</div>')
 
