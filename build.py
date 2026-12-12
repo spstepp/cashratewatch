@@ -804,7 +804,7 @@ bc = [r for r in SHOWN if r["category"] == "broker_cash"]
 mm = [r for r in SHOWN if r["category"] == "money_market"]
 # AI-visibility block (2026-11-12): "broker cash sweep yield comparison" + "best place for cash after selling stocks".
 # Every number is pulled from this week's rows; nothing is hard-coded.
-bc_cmp, bc_faqs = "", None
+bc_cmp, bc_faqs, _bc_lead = "", None, ""
 _sweep = get("Schwab brokerage uninvested cash (Bank Sweep)")
 _fee_re = re.compile(r"subscription|requires gold|paid", re.I)
 _bc_free = [r for r in bc if not _fee_re.search(r.get("notes") or "") and r is not _sweep]
@@ -844,12 +844,37 @@ if bc and mm:
            f'Top money market yield as of {UPD_S}: {_top_mm["rate_apy"]}% ({_top_mm["name"]}). Information only, not financial advice.')
     _a3 = ('Broker cash sweep programs place cash at partner banks, so it is usually FDIC-insured up to the limits. '
            'Money market funds are securities: they are covered by SIPC at the broker, not by the FDIC. Check each row\'s protection label.')
-    bc_faqs = [("What is the best broker cash sweep yield?", _a1),
-               ("Where should I put cash after selling stocks?", _a2),
-               ("Is broker sweep cash FDIC insured?", _a3)]
+    _swvxx = get("Schwab Prime Advantage Money Fund (SWVXX)")
+    _rh = next((r for r in bc if "robinhood" in r["name"].lower()), None)
+    _alts = [r for r in _bc_free if r is not _rh][:3]
+    _alt_mm = mm[:2]
+    def _bc_paid(r): return " (needs a paid plan)" if _fee_re.search(r.get("notes") or "") else ""
+    _lead_rows = bc[:3]
+    _bc_lead = (f'<p class="lead">{e(_lead_rows[0]["name"])} pays the most on idle cash at {e(_lead_rows[0]["rate_apy"])}% APY{e(_bc_paid(_lead_rows[0]))}'
+                + (", followed by " + " and ".join(f'{e(r["name"])} at {e(r["rate_apy"])}%{e(_bc_paid(r))}' for r in _lead_rows[1:]) if len(_lead_rows) > 1 else "")
+                + f'. Rates as of {e(UPD_S)}.</p>')
+    _f1 = ("A cash sweep automatically moves the uninvested cash in your brokerage account into a bank deposit program or a money market fund. "
+           "Your broker picks the default, and some defaults pay almost nothing"
+           + (f': Schwab\'s standard bank sweep pays {_sweep["rate_apy"]}% APY' + (f', while its own SWVXX money market fund yields {_swvxx["rate_apy"]}%' if _swvxx else "") if _sweep else "")
+           + f". Rates as of {UPD_S}.")
+    def _join_and(xs): return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + ", and " + xs[-1]
+    _f3 = None
+    if _rh and _alts:
+        _f3 = (f'Robinhood Gold pays {_rh["rate_apy"]}%, but it requires a paid Gold subscription. Without a paid plan, '
+               + _join_and([f'{r["name"]} pays {r["rate_apy"]}%' for r in _alts])
+               + ". If you would rather buy a fund, "
+               + " and ".join(f'{r["name"]} yields {r["rate_apy"]}% (7-day)' for r in _alt_mm)
+               + f". Rates as of {UPD_S}; confirm each rate on the provider's page.")
+    _f5 = (_a3 + " SIPC protects you if the brokerage fails and your assets go missing (up to $500,000, including $250,000 cash). "
+           "It does not cover a drop in a fund's value. FDIC coverage is up to $250,000 per depositor, per bank, per ownership category.")
+    bc_faqs = [("What is a cash sweep, and why can the default pay so little?", _f1),
+               ("Which broker pays the most on uninvested cash right now?", _a1)]
+    if _f3: bc_faqs.append(("What are the alternatives to Robinhood Gold's cash sweep?", _f3))
+    bc_faqs += [("Is a cash sweep or a money market fund better for idle cash?", _a2),
+                ("Is sweep cash FDIC or SIPC insured?", _f5)]
 body = f"""{upd(len(bc) + len(mm))}<div class="prose">
 <p class="lead">Your brokerage may be paying you almost nothing on idle cash. Compare what the major brokers pay on uninvested cash, as of the dates shown, with the money market funds you can buy instead.</p>
-<h2>Broker cash rates</h2></div>{table(bc, filters=False)}<div class="prose">
+{_bc_lead}<h2>Broker cash rates</h2></div>{table(bc, filters=False)}<div class="prose">
 <ul>
 <li><b>Default sweeps can be tiny.</b> Schwab's standard sweep for uninvested brokerage cash pays {pct("Schwab brokerage uninvested cash (Bank Sweep)")} APY (<a href="https://www.schwab.com/cash-investments" rel="nofollow noopener">Schwab</a>). Schwab's own Prime Advantage money fund (SWVXX) yields {pct("Schwab Prime Advantage Money Fund (SWVXX)")}, but you have to buy it yourself.</li>
 <li><b>Some top rates cost a subscription.</b> Robinhood's {pct("Robinhood Gold High-Yield Cash")} requires Robinhood Gold ($5/month). Public's base rate is {pct("Public High-Yield Cash Account")}; its higher advertised rate needs a paid membership.</li>
@@ -858,10 +883,10 @@ body = f"""{upd(len(bc) + len(mm))}<div class="prose">
 </ul>
 <h2>Money market funds you can buy instead</h2></div>{table(mm, filters=False)}{TABLE_NOTE}<div class="prose">
 <p>Money market funds are SIPC-covered securities, not FDIC deposits; see the risk labels below. Some funds have minimums (Vanguard's are $3,000, except VMFXX used as the brokerage settlement fund, which has none).</p>
-<p>Related: <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a>.</p></div>{bc_cmp}{faq_block(bc_faqs)}{RISK_EXPLAINER}{NEWSLETTER}"""
+<p>Related: <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a> and the <a href="/best-money-market-funds/">Vanguard vs Schwab vs Fidelity money market fund hub</a>.</p></div>{bc_cmp}{faq_block(bc_faqs)}{RISK_EXPLAINER}{NEWSLETTER}"""
 page("/best-broker-cash-rates/", f"Best broker cash sweep rates ({UPD.strftime('%B %Y')}) | {BRAND}",
      "What Robinhood, Wealthfront, Betterment, Public, IBKR and Schwab pay on uninvested cash, and money market funds that beat a 0.01% default sweep.",
-     body, h1="Best broker cash rates", faqs=bc_faqs)
+     body, h1="Best broker cash sweep rates", faqs=bc_faqs)
 
 # ---------- comparison pages generated from this week's CSV ----------
 def median(xs):
@@ -940,6 +965,10 @@ if MM:
 """
         mm_faqs = [("What is the VUSXX vs VMFXX yield this week?",
                     f"This week VUSXX yields {vusxx['rate_apy']}% and VMFXX yields {vmfxx['rate_apy']}%{faq_asof}.")]
+    _mm_faqs2 = [("What is a 7-day SEC yield?",
+                  "The 7-day SEC yield is a standardized measure of a money market fund's income. It takes the fund's income over the last seven days, subtracts fund expenses, and annualizes the result. "
+                  "It is not a guaranteed rate and it changes as the fund's holdings and short-term interest rates change.")]
+    mm_faqs = (mm_faqs or []) + _mm_faqs2
     body = f"""{upd(len(MM))}<div class="prose">
 <p class="lead">The money market funds we track from Vanguard, Schwab and Fidelity, ranked by 7-day yield. Yields come from each fund company's own pages and are updated weekly.</p>
 <h2>Highest yield at each fund company</h2></div>
@@ -947,6 +976,8 @@ if MM:
 {mm_cmp}<h2>All money market funds we track</h2>{table([dict(r, min_deposit=r["min_deposit"] + " ($0 as settlement fund)") if ticker(r["name"]) == "VMFXX" else r for r in MM], filters=False)}{TABLE_NOTE}<div class="prose">
 <h2>What the gap is worth</h2>
 <p>This week the spread between the highest and lowest yield on this list is {gap:.2f} percentage points ({e(ticker(hi_["name"]))} at {e(hi_["rate_apy"])}% vs {e(ticker(lo_["name"]))} at {e(lo_["rate_apy"])}%). On $10,000 held for a year at these yields, that is about {dollars(gap)}. Yields change daily, so the ranking can change too.</p>
+<h2>Municipal and state-tax-free money market funds</h2>
+<p>Municipal money market funds hold short-term debt from state and local governments, and their income is generally exempt from federal income tax. The funds ranked here are government, Treasury and prime funds. Part or all of the income from government and Treasury funds may be exempt from state income tax. See our guide to <a href="/state-tax-free-money-market-funds/">state-tax-free money market funds</a> for how that works.</p>
 <h2>Things to check before you buy</h2><ul>
 <li><b>Type of fund.</b> Government and Treasury funds hold US government debt and repurchase agreements backed by it. Prime funds can also hold short-term corporate debt, which usually pays a little more and carries a little more credit risk. On this list: {e(kinds_txt)}.</li>
 <li><b>Minimums.</b> {e("; ".join(sorted({f'{r["name"].split()[0]}: {r["min_deposit"]}' for r in MM})))}. Vanguard waives the minimum for VMFXX when it is your brokerage settlement fund.</li>
