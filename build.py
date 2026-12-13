@@ -731,11 +731,23 @@ for path, cat, h1, title, intro in CATS:
     elif path == "/broker-cash/":
         faqs = [("What happens to uninvested cash in a brokerage account?", intro)]
     extra_rel = ""
+    page_desc = lead if path == "/treasury-bills/" else intro
     if path == "/savings/" and rs:
         def _sv(r):
             _lk = RATE_LOCK.search(r["notes"] or "")
             return f'{r["name"]} at {r["rate_apy"]}% APY' + (f" ({_lk.group(1).lower()} for new users)" if _lk else "")
         _top3 = rs[:3]
+        _lo = min(rs, key=lambda r: r["rate"])
+        _n4 = sum(1 for r in rs if r["rate"] >= 4.0)
+        _lk0 = RATE_LOCK.search(_top3[0]["notes"] or "")
+        page_h1 = "High-yield savings and bank interest rates"
+        page_title = f"High-yield savings and bank interest rates this week: up to {_top3[0]['rate_apy']}% APY | {BRAND}"
+        lead = (f"{_top3[0]['name']} pays the most this week at {_top3[0]['rate_apy']}% APY"
+                + (f" ({_lk0.group(1).lower()} for new users)" if _lk0 else "")
+                + (f". {_n4} of the {len(rs)} accounts below pay 4.00% APY or more." if _n4 > 1 else ".")
+                + " " + intro)
+        page_desc = (f"Savings account interest rates at {len(rs)} online banks, updated {UPD_S}. Top rate {_top3[0]['rate_apy']}% APY. "
+                     "All FDIC-insured, with promo rates and balance tiers flagged.")
         faqs = [
             ("What's the highest high-yield savings rate this week?",
              f"{_sv(_top3[0])}" + (", then " + " and ".join(_sv(r) for r in _top3[1:]) if len(_top3) > 1 else "")
@@ -748,6 +760,17 @@ for path, cat, h1, title, intro in CATS:
             ("Should I pick a CD instead of a savings account?",
              "If you won't need the money until a set date, a CD fixes the rate for the term. A savings APY is variable and can change any time. "
              "Compare this week's CD APYs at cashratewatch.com/cd-rates/."),
+            ("What are bank interest rates on savings accounts right now?",
+             f"At the {len(rs)} online banks in the table, savings APYs run from {_lo['rate_apy']}% ({_lo['name']}"
+             + (", base rate" if "base apy" in (_lo["notes"] or "").lower() else "") + f") to "
+             f"{_top3[0]['rate_apy']}% ({_top3[0]['name']}), as of {UPD_S}. "
+             + (f"{_n4} of them pay 4.00% APY or more. " if _n4 > 1 else "")
+             + "The national average savings rate is far lower, so if your bank's savings APY starts with a 0, you're likely leaving money on the table. "
+             "Savings rates are variable and can change any time."),
+            ("What's the difference between APY and the interest rate?",
+             "The interest rate is what the bank pays before compounding. APY (annual percentage yield) adds the effect of interest earning interest over a year, "
+             "so it's a little higher. Wells Fargo's Platinum Savings offer, for example, was 3.50% APY on a 3.44% interest rate. "
+             "Compare savings accounts by APY. APR is a loan figure and doesn't apply to savings."),
         ]
     if path == "/savings/":
         extra_rel = ('<div class="prose"><p>If you can leave the money until a set date, compare <a href="/cd-rates/">this week\'s CD and fixed-term APYs</a>.</p>'
@@ -770,7 +793,7 @@ for path, cat, h1, title, intro in CATS:
         extra_rel = ('<div class="prose"><p>Related: <a href="/schwab-bank-sweep-vs-swvxx/">Schwab bank sweep vs SWVXX</a> and <a href="/rate-changes/">what moved this week</a>.</p></div>')
     body = (upd(len(rs)) + f'<p class="lead">{lead}</p>' + table(rs) + TABLE_NOTE + (USDC_NOTE if cat == "usdc" else "")
             + cat_chart(cat, CAT_LABEL[cat]) + faq_block(faqs) + extra_rel + RISK_EXPLAINER + NEWSLETTER)
-    page(path, page_title, lead if path == "/treasury-bills/" else intro, body, h1=page_h1, faqs=faqs)
+    page(path, page_title, page_desc, body, h1=page_h1, faqs=faqs)
 
 # Comparison: USDC vs HYSA
 cb, hy = get("Coinbase USDC rewards"), best("hysa")
@@ -1898,6 +1921,20 @@ _stf_tbl = kv_table(
         ["EverBank / Happen Bank top HYSA", "4.20%", "0% (bank interest)", "n/a", "<b>3.99%</b>", "<b>3.81%</b>"],
     ],
 )
+_stf_faqs = [
+    ("Is VUSXX taxable?",
+     "Yes, on your federal return. VUSXX dividends are taxed as ordinary income, like bank interest. State tax is where it differs: "
+     "Vanguard reported that 100.00% of VUSXX's 2025 income came from US government obligations, so in most states with an income tax you can leave all of it off your state return."),
+    ("Is VUSXX exempt from state income tax?",
+     "For 2025, effectively yes. 100.00% of its income came from US government obligations, and it met the California, Connecticut and New York 50% rule, "
+     "so residents of those states can exclude it too. It isn't automatic: you subtract it on your state return, using the percentage in Vanguard's annual tax supplement."),
+    ("Is SPAXX exempt from state tax?",
+     "Only partly. Fidelity reported 50.90% of SPAXX's 2025 income came from US government securities, so in most states with an income tax you can exclude about half. "
+     "SPAXX did not meet the California, Connecticut and New York 50% rule for 2025, so residents of those three states owe state tax on all of it."),
+    ("Which money market funds are state-tax-free?",
+     "Treasury-only funds come closest. For 2025, VUSXX reported 100.00% and SNSXX 99.99% of income from US government obligations, and both met the CA/CT/NY rule. "
+     "Federal tax still applies to all of them. Municipal money market funds are different: their income is generally exempt from federal tax instead."),
+]
 _stf_body = (
     '<div class="prose">'
     '<p class="lead">Money market fund yields look close on paper. After state income tax they can drift apart, because interest from US Treasury securities is exempt from state income tax and some funds hold far more Treasuries than others. If you live in a state with an income tax, the fund with the highest headline yield may not leave you with the most.</p>'
@@ -1929,12 +1966,12 @@ _stf_body = (
     '</ul>'
     '<p>Rates change weekly and tax rules vary by state. Check each fund\'s documents and your state\'s instructions, or ask a tax professional. Published by Sparta Labs. Not financial or tax advice.</p>'
     '</div>'
-    + related("/state-tax-free-money-market-funds/") + RISK_EXPLAINER + NEWSLETTER
+    + faq_block(_stf_faqs) + related("/state-tax-free-money-market-funds/") + RISK_EXPLAINER + NEWSLETTER
 )
 page("/state-tax-free-money-market-funds/",
      f"State-tax-free money market funds: VUSXX, SNSXX and what you keep after state tax ({MONTH}) | {BRAND}",
      "Money market fund yields can drift apart after state tax. This week's after-tax math for VUSXX, SNSXX, SPAXX and more, using 2025 tax data.",
-     _stf_body, h1="State-tax-free money market funds: VUSXX, SNSXX and what you keep after state tax")
+     _stf_body, h1="State-tax-free money market funds: VUSXX, SNSXX and what you keep after state tax", faqs=_stf_faqs)
 
 _fdlxx_tbl = kv_table(
     ["", "FDLXX", "SPAXX"],
