@@ -726,6 +726,15 @@ for path, cat, h1, title, intro in CATS:
         top_s += ". These are auction results, not the Treasury's daily secondary-market yields."
         lead = top_s + " " + intro
         faqs = [("What is the highest T-bill rate this week?", f"{top_s} Updated {UPD_S}.")]
+        _y52 = next((r for r in rs if tbill_term(r) == "52-week"), None)
+        if _y52:
+            _a52 = auction_on(_y52)
+            faqs.append(("What is the 12-month Treasury bill rate today?",
+                f"The 12-month T-bill is the 52-week bill. Its latest auction high investment rate is {_y52['rate_apy']}%"
+                + (f", from the {_a52} auction" if _a52 else "")
+                + ". Treasury auctions the 52-week bill every four weeks, so this rate changes less often than the 4- to 26-week bills. "
+                "On the secondary market the yield moves daily; your broker's quote will differ a little. "
+                "Interest is exempt from state and local income tax."))
     if path == "/money-market/":
         faqs = [("What is a money market fund, and how is it different from a savings account?", intro)]
     elif path == "/broker-cash/":
@@ -1976,25 +1985,25 @@ page("/state-tax-free-money-market-funds/",
 _fdlxx_tbl = kv_table(
     ["", "FDLXX", "SPAXX"],
     [
-        ["7-day yield (as of Nov 13, 2026)", "3.62%", "3.55%"],
+        ["7-day yield (as of Dec 13, 2026)", "3.77%", "3.69%"],
         ["Expense ratio", "0.42%", "0.42%"],
         ["Minimum", "$0", "$0"],
         ["2025 income from US government securities", "98.67%", "50.90%"],
         ["Met the CA/CT/NY 50% test for 2025?", "Yes", "No"],
-        ["Kept in a state with no income tax", "<b>3.62%</b>", "<b>3.55%</b>"],
-        ["Kept at a 5% state tax (example)", "<b>3.62%</b>", "<b>3.46%</b>"],
-        ["Kept at 9.3% in CA, CT or NY (example)", "<b>3.62%</b>", "<b>3.22%</b>"],
+        ["Kept in a state with no income tax", "<b>3.77%</b>", "<b>3.69%</b>"],
+        ["Kept at a 5% state tax (example)", "<b>3.77%</b>", "<b>3.60%</b>"],
+        ["Kept at 9.3% in CA, CT or NY (example)", "<b>3.77%</b>", "<b>3.35%</b>"],
     ],
 )
 _fdlxx_body = (
     '<div class="prose">'
     '<p class="lead">SPAXX (Fidelity Government Money Market) is the cash fund many Fidelity customers end up holding. FDLXX (Fidelity Treasury Only Money Market) charges the same 0.42% expense ratio, has the same $0 minimum, and this week pays a little more. The bigger gap shows up at tax time: FDLXX holds almost nothing but US Treasuries, while SPAXX also holds agency debt and repurchase agreements, and that changes how much of its income your state can tax.</p>'
     '<p>Not tax or financial advice. Your state\'s rules and your own tax rate decide the real number.</p>'
-    '<p class="upd">Updated Nov 15, 2026</p>'
+    '<p class="upd">Updated Dec 14, 2026</p>'
     '<h2>The numbers this week</h2></div>'
     + _fdlxx_tbl
     + '<div class="prose">'
-    '<p>On $50,000 for a year at these yields, before federal tax, that is roughly $35 more with FDLXX in a no-tax state, about $77 more at a 5% state rate, and about $198 more at 9.3% in California, Connecticut or New York.</p>'
+    '<p>On $50,000 for a year at these yields, before federal tax, that is roughly $40 more with FDLXX in a no-tax state, about $84 more at a 5% state rate, and about $209 more at 9.3% in California, Connecticut or New York.</p>'
     '<h2>Why the gap is bigger in California, Connecticut and New York</h2>'
     '<p>Most states exempt the part of a fund\'s dividends that came from US government securities. California, Connecticut and New York add a condition: at least 50% of the fund\'s assets must be in US government obligations at the end of each quarter. Fidelity reported that SPAXX did not meet that test for 2025, so in those three states all of its 2025 dividends are state-taxable, not just half. FDLXX met it.</p>'
     '<h2>What\'s in each fund (Oct 31, 2026)</h2>'
@@ -2016,7 +2025,7 @@ _fdlxx_body = (
     '<li><a href="/best-money-market-funds/">Best money market funds this week</a></li>'
     '<li><a href="/t-bills-vs-money-market-funds/">T-bills vs money market funds</a></li>'
     '</ul>'
-    '<p>Sources: Fidelity fund pages for FDLXX and SPAXX (yields as of Nov 13, 2026; holdings as of Oct 31, 2026); Fidelity, "2025 Percentage of Income from U.S. Government Securities." Yields change daily; the 2025 percentages change once a year.</p>'
+    '<p>Sources: Fidelity fund pages for FDLXX and SPAXX (yields as of Dec 13, 2026; holdings as of Oct 31, 2026); Fidelity, "2025 Percentage of Income from U.S. Government Securities." Yields change daily; the 2025 percentages change once a year.</p>'
     '</div>'
     + related("/fdlxx-vs-spaxx/") + RISK_EXPLAINER + NEWSLETTER
 )
