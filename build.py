@@ -546,6 +546,24 @@ COMPARE = [("/usdc-vs-high-yield-savings/", "USDC vs high-yield savings"), ("/be
 def related(here):
     return ('<div class="box rel"><b>Compare:</b> ' + "".join(f'<a href="{p}">{e(l)}</a>' for p, l in COMPARE if p != here) + '</div>')
 
+# Trax internal-link pick (Dec 14, 2026): a second related list on three indexed pages, linking the
+# CD pages and comparison pages Google has not indexed yet. Anchor text = each target's short title.
+TRAX_LINKS = [("/cd-rates/", "CD rates"),
+              ("/cd-vs-high-yield-savings/", "CD vs high-yield savings"),
+              ("/cd-vs-money-market-fund/", "CD vs money market fund"),
+              ("/cds-vs-t-bills/", "CDs vs T-bills"),
+              ("/marcus-vs-bread-savings-cd/", "Marcus vs Bread Savings CD rates"),
+              ("/everbank-vs-marcus-cd/", "EverBank vs Marcus CD rates"),
+              ("/bread-savings-vs-everbank-cd/", "Bread Savings vs EverBank CD rates"),
+              ("/sofi-vs-ally-savings/", "SoFi vs Ally savings"),
+              ("/spaxx-vs-vmfxx-vs-swvxx/", "SPAXX vs VMFXX vs SWVXX"),
+              ("/schwab-bank-sweep-vs-swvxx/", "Schwab bank sweep vs SWVXX"),
+              ("/vanguard-cash-plus-vs-vmfxx/", "Vanguard Cash Plus vs VMFXX")]
+
+def trax_links(here):
+    return ('<div class="box rel"><b>CDs and more comparisons:</b> '
+            + "".join(f'<a href="{p}">{e(l)}</a>' for p, l in TRAX_LINKS if p != here) + '</div>')
+
 def meta_desc(text, limit=155):
     """Plain-text description that fits in a search snippet. Never cuts mid-word."""
     text = re.sub(r"<[^>]+>", "", text)
@@ -679,7 +697,7 @@ for label, r in [("Top FDIC savings", best("hysa")), ("Top money market fund", b
 home = (upd(len(SHOWN)) + '<p class="lead">Where to park cash in the US this week: high-yield savings, money market funds, broker cash sweeps, '
         'Treasury bills and USDC rewards side by side, each with a plain risk label. Every rate comes from the provider\'s own page and refreshes weekly.</p>'
         f'<div class="cards">{"".join(cards)}</div>' + NEWSLETTER_TOP + table(SHOWN) + TABLE_NOTE
-        + (USDC_NOTE if any(r["category"] == "usdc" for r in SHOWN) else "") + NEWSLETTER_FULL + home_chart() + related("/") + RISK_EXPLAINER)
+        + (USDC_NOTE if any(r["category"] == "usdc" for r in SHOWN) else "") + NEWSLETTER_FULL + home_chart() + related("/") + trax_links("/") + RISK_EXPLAINER)
 page("/", f"{BRAND}: best places to park cash this week (savings, money market, T-bills, USDC)",
      "This week's high-yield savings, money market, broker cash, T-bill and USDC rates, with plain FDIC, SIPC and not-insured labels. Updated weekly.",
      home, h1="Where to park your cash this week", items=SHOWN)
@@ -1009,7 +1027,7 @@ if MM:
 <li><b>State tax.</b> Part or all of the income from government and Treasury funds may be exempt from state income tax. The rules differ by state, so check the fund's annual tax information.</li>
 <li><b>Risk.</b> Money market funds are not FDIC-insured. They aim to keep a $1 share price, which is not guaranteed. At a brokerage, SIPC covers missing assets if the broker fails, not a drop in the fund's value.</li></ul>
 <p>Compare with <a href="/money-market/">all money market fund yields</a>, with <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings</a>, with <a href="/t-bills-vs-money-market-funds/">T-bills vs money market funds</a>, and with <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a>. For a rate you can lock, see <a href="/cd-vs-money-market-fund/">CD vs money market fund</a>.</p></div>
-{faq_block(mm_faqs)}{related("/best-money-market-funds/")}{RISK_EXPLAINER}{NEWSLETTER}"""
+{faq_block(mm_faqs)}{related("/best-money-market-funds/")}{trax_links("/best-money-market-funds/")}{RISK_EXPLAINER}{NEWSLETTER}"""
     page("/best-money-market-funds/", f"Best money market fund yields: Vanguard vs Schwab vs Fidelity ({MONTH}) | {BRAND}",
          f"This week's 7-day yields for Vanguard, Schwab and Fidelity money market funds such as {', '.join(ticker(r['name']) for r in MM[:4])}, with minimums and fund types.",
          body, h1="Best money market fund yields: Vanguard vs Schwab vs Fidelity", faqs=mm_faqs)
@@ -1110,7 +1128,7 @@ if HY and MM:
 <li>If your cash already sits at a brokerage, a money market fund avoids moving it, and often beats the broker's default cash rate. See <a href="/best-broker-cash-rates/">broker cash rates</a>.</li>
 <li>For money you won't need for a set period, <a href="/t-bills-vs-high-yield-savings/">T-bills</a> are another option.</li></ul>
 <p>See all <a href="/savings/">savings rates</a> and <a href="/best-money-market-funds/">money market fund yields</a>.</p></div>
-{faq_block(_hm_faqs)}{related("/high-yield-savings-vs-money-market-fund/")}{RISK_EXPLAINER}{NEWSLETTER}"""
+{faq_block(_hm_faqs)}{related("/high-yield-savings-vs-money-market-fund/")}{trax_links("/high-yield-savings-vs-money-market-fund/")}{RISK_EXPLAINER}{NEWSLETTER}"""
     _hm_plain = re.sub(r"<[^>]+>", "", body.replace(faq_block(_hm_faqs), "") + RISK_EXPLAINER)
     assert _hm_lead in _hm_plain and _hm_fund_sec in _hm_plain and _hm_sipc_key in _hm_plain, "HYSA vs MMF FAQ wording drifted from the page text"
     page("/high-yield-savings-vs-money-market-fund/", f"High-yield savings vs money market fund rates this week ({MONTH}) | {BRAND}",
