@@ -410,6 +410,7 @@ W1_TOP_COPY = {
     "/vusxx-vs-vmfxx/": "Get one email a week when Vanguard fund yields like VUSXX and VMFXX move.",
     "/i-bonds-vs-t-bills/": "Get one email a week with the latest T-bill auction rates.",
     "/schwab-money-market-funds/": "Get one email a week when money fund yields like Schwab's move.",
+    "/fidelity-money-market-funds/": "Get one email a week when Fidelity fund yields like SPAXX and FDLXX move.",
     "/ally-vs-marcus-savings/": "Get one email a week when online savings rates like these change.",
     "/capital-one-vs-ally-savings/": "Get one email a week when online savings rates like these change.",
     "/amex-vs-marcus-savings/": "Get one email a week when online savings rates like these change.",
@@ -499,6 +500,7 @@ COMPARE = [("/usdc-vs-high-yield-savings/", "USDC vs high-yield savings"), ("/be
            ("/vusxx-vs-vmfxx/", "VUSXX vs VMFXX"),
            ("/i-bonds-vs-t-bills/", "I bonds vs T-bills"),
            ("/schwab-money-market-funds/", "Schwab money market funds"),
+           ("/fidelity-money-market-funds/", "Fidelity money market funds"),
            ("/ally-vs-marcus-savings/", "Ally vs Marcus savings"),
            ("/capital-one-vs-ally-savings/", "Capital One vs Ally savings"),
            ("/amex-vs-marcus-savings/", "Amex vs Marcus savings"),
@@ -726,6 +728,15 @@ for path, cat, h1, title, intro in CATS:
         top_s += ". These are auction results, not the Treasury's daily secondary-market yields."
         lead = top_s + " " + intro
         faqs = [("What is the highest T-bill rate this week?", f"{top_s} Updated {UPD_S}.")]
+        _y52 = next((r for r in rs if tbill_term(r) == "52-week"), None)
+        if _y52:
+            _a52 = auction_on(_y52)
+            faqs.append(("What is the 12-month Treasury bill rate today?",
+                f"The 12-month T-bill is the 52-week bill. Its latest auction high investment rate is {_y52['rate_apy']}%"
+                + (f", from the {_a52} auction" if _a52 else "")
+                + ". Treasury auctions the 52-week bill every four weeks, so this rate changes less often than the 4- to 26-week bills. "
+                "On the secondary market the yield moves daily; your broker's quote will differ a little. "
+                "Interest is exempt from state and local income tax."))
     if path == "/money-market/":
         faqs = [("What is a money market fund, and how is it different from a savings account?", intro)]
     elif path == "/broker-cash/":
@@ -2444,6 +2455,93 @@ page("/schwab-money-market-funds/",
      f"Schwab money market funds compared: SWVXX vs SNSXX vs SNOXX vs SNVXX ({MONTH}) | {BRAND}",
      "Schwab's retail money market funds compared: this week's 7-day yields for SWVXX, SNSXX, SNOXX, SNVXX and SWTXX, plus who each one is for.",
      _schwab_mmf_body, h1="Schwab money market funds compared: SWVXX vs SNSXX vs SNOXX vs SNVXX", faqs=_schwab_mmf_faqs)
+
+# 12b) Fidelity money market funds. 7-day yields and gross expense ratios from Fidelity's fund pages (yields as of Dec 13, 2026; read Dec 14, 2026).
+_fid_mmf_faqs = [
+    ("Which Fidelity money market fund pays the most?",
+     "Among the funds with no minimum, SPRXX (Fidelity Money Market Fund) at a 3.79% 7-day yield as of Dec 13, 2026. FZDXX, its Premium Class, paid 3.91% but needs $100,000 to start."),
+    ("Which Fidelity money market fund is best if I pay state income tax?",
+     "FDLXX (Treasury Only). Fidelity reported that 98.67% of its 2025 income came from US government securities, and it passed the 50% asset test that California, Connecticut and New York require. SPAXX (50.90%) and FZFXX (61.52%) missed that test for 2025."),
+    ("Is SPAXX a good place to keep cash at Fidelity?",
+     "It's the default core position in most Fidelity brokerage accounts, and it yielded 3.69% as of Dec 13, 2026. SPRXX paid 0.10 points more and FDLXX 0.08 points more. If you hold a large balance, buying one of those as a fund can earn more."),
+    ("Are Fidelity money market funds FDIC-insured?",
+     "No. They are mutual funds, not bank deposits. In a Fidelity brokerage account they are covered by SIPC, which protects against the broker failing, not against a fund losing value."),
+]
+_fid_mmf_tbl = (
+    '<div class="tw"><table class="kv"><thead><tr>'
+    "<th>Fund</th><th>Ticker</th><th>Type</th><th>7-day yield (as of Dec 13, 2026)</th><th>Expense ratio (gross)</th><th>Minimum</th>"
+    "</tr></thead><tbody>"
+    "<tr><td>Fidelity Money Market Fund</td><td>SPRXX</td><td>Prime</td><td>3.79%</td><td>0.42%</td><td>$0</td></tr>"
+    "<tr><td>Fidelity Treasury Only Money Market Fund</td><td>FDLXX</td><td>Treasury</td><td>3.77%</td><td>0.42%</td><td>$0</td></tr>"
+    "<tr><td>Fidelity Government Cash Reserves</td><td>FDRXX</td><td>Government</td><td>3.76%</td><td>0.37%</td><td>$0</td></tr>"
+    "<tr><td>Fidelity Treasury Money Market Fund</td><td>FZFXX</td><td>Treasury</td><td>3.74%</td><td>0.42%</td><td>$0</td></tr>"
+    "<tr><td>Fidelity Government Money Market Fund</td><td>SPAXX</td><td>Government</td><td>3.69%</td><td>0.42%</td><td>$0</td></tr>"
+    "<tr><td>Fidelity Municipal Money Market Fund</td><td>FTEXX</td><td>Municipal</td><td>2.65%</td><td>0.39%</td><td>$0</td></tr>"
+    "</tbody></table></div>"
+)
+_fid_prem_tbl = (
+    '<div class="tw"><table class="kv"><thead><tr>'
+    "<th>Fund</th><th>Ticker</th><th>7-day yield (as of Dec 13, 2026)</th><th>Expense ratio (gross)</th><th>Minimum</th>"
+    "</tr></thead><tbody>"
+    "<tr><td>Fidelity Money Market Fund Premium Class</td><td>FZDXX</td><td>3.91%</td><td>0.36%</td><td>$100,000</td></tr>"
+    "<tr><td>Fidelity Government Money Market Fund Premium Class</td><td>FZCXX</td><td>3.79%</td><td>0.36%</td><td>$100,000</td></tr>"
+    "<tr><td>Fidelity Tax-Exempt Money Market Fund Premium Class</td><td>FZEXX</td><td>2.70%</td><td>0.37%</td><td>$25,000</td></tr>"
+    "</tbody></table></div>"
+)
+_fid_te_tbl = (
+    '<div class="tw"><table class="kv"><thead><tr>'
+    "<th>Federal bracket</th><th>FTEXX tax-equivalent yield</th>"
+    "</tr></thead><tbody>"
+    "<tr><td>24%</td><td>3.49%</td></tr>"
+    "<tr><td>32%</td><td>3.90%</td></tr>"
+    "<tr><td>35%</td><td>4.08%</td></tr>"
+    "<tr><td>37%</td><td>4.21%</td></tr>"
+    "</tbody></table></div>"
+)
+_fid_mmf_body = (
+    '<div class="prose">'
+    '<p class="lead">SPRXX paid the most of Fidelity\'s no-minimum money market funds as of Dec 13, 2026, at a 3.79% 7-day yield. SPAXX, the fund most Fidelity accounts hold as cash by default, paid 3.69%. All of them aim for a stable $1.00 share price; they differ in what they hold and how your state taxes the income.</p>'
+    "<p>Not tax or financial advice.</p>"
+    '<p class="upd">Updated Dec 14, 2026</p>'
+    "<h2>Fidelity money market fund yields (no minimum)</h2></div>"
+    + _fid_mmf_tbl
+    + '<div class="prose">'
+    "<p>On $50,000 for a year, the 0.10-point gap between SPRXX and SPAXX is about $50 before tax. Yields change daily; confirm on Fidelity's fund page before you move money.</p>"
+    "<h2>Premium Class: higher yield, higher minimum</h2></div>"
+    + _fid_prem_tbl
+    + '<div class="prose">'
+    "<p>FZDXX holds the same portfolio as SPRXX with a lower expense ratio. On $100,000 for a year, its 0.12-point edge is about $120 before tax.</p>"
+    "<h2>What each one holds</h2>"
+    "<ul>"
+    "<li><b>SPRXX (prime):</b> short-term debt from banks and companies, such as certificates of deposit and commercial paper, plus government debt and repurchase agreements. Its income is fully taxable by states.</li>"
+    "<li><b>FDLXX and FZFXX (Treasury):</b> mostly US Treasury bills and notes. FDLXX holds almost nothing else; FZFXX also holds Treasury-backed repurchase agreements, and repo income is usually state-taxable.</li>"
+    "<li><b>SPAXX and FDRXX (government):</b> Treasuries, agency debt and repurchase agreements backed by them.</li>"
+    "<li><b>FTEXX (municipal):</b> short-term debt from states and cities. Its income is generally exempt from federal income tax.</li>"
+    "</ul>"
+    "<h2>State tax: why FDLXX often keeps more</h2>"
+    "<p>Most states exempt the part of a fund's dividends that came from US government securities. For 2025, Fidelity reported 98.67% for FDLXX, 61.52% for FZFXX and 50.90% for SPAXX. California, Connecticut and New York also require at least 50% of the fund's assets in US government obligations at the end of each quarter. FDLXX met that test; SPAXX and FZFXX did not, so in those three states all of their 2025 dividends were state-taxable.</p>"
+    "<p>At a 9.3% state rate, SPRXX's 3.79% keeps about 3.44% after state tax, while FDLXX's 3.77% keeps about 3.74%. On $50,000 that is roughly $150 a year more with FDLXX, before federal tax.</p>"
+    "<h2>Which one fits</h2>"
+    "<ul>"
+    "<li><b>No state income tax, or an IRA:</b> SPRXX paid the most with no minimum. With $100,000 or more, FZDXX.</li>"
+    '<li><b>You pay state income tax:</b> FDLXX. See <a href="/fdlxx-vs-spaxx/">FDLXX vs SPAXX</a> and <a href="/state-tax-free-money-market-funds/">state-tax-free money market funds</a>.</li>'
+    '<li><b>You just want your core position to earn more:</b> SPAXX and FZFXX are the two common core choices. See <a href="/spaxx-vs-fzfxx/">SPAXX vs FZFXX</a>.</li>'
+    '<li><b>Comparing Fidelity with Vanguard or Schwab:</b> see <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a>, <a href="/schwab-money-market-funds/">Schwab money market funds</a> and <a href="/best-money-market-funds/">the best money market fund yields</a>.</li>'
+    "</ul>"
+    "<h2>Is the municipal fund worth it?</h2>"
+    "<p>FTEXX yields 2.65%, but its income is generally free of federal income tax. Divide by (1 minus your federal bracket) to compare it with a taxable fund:</p></div>"
+    + _fid_te_tbl
+    + '<div class="prose">'
+    "<p>At these yields, FTEXX beats SPRXX's 3.79% from the 32% bracket up, before state tax. Most states tax municipal income from other states, so check your own state's rules.</p>"
+    "</div>"
+    + faq_block(_fid_mmf_faqs)
+    + '<div class="prose"><p>Sources: Fidelity fund research pages for each fund (7-day yields as of Dec 13, 2026, read Dec 14, 2026); Fidelity, "2025 Percentage of Income from U.S. Government Securities." Published by Sparta Labs. Not financial advice.</p></div>'
+    + related("/fidelity-money-market-funds/") + RISK_EXPLAINER + NEWSLETTER
+)
+page("/fidelity-money-market-funds/",
+     f"Fidelity money market funds compared: SPAXX vs FDLXX vs FZFXX vs SPRXX ({MONTH}) | {BRAND}",
+     "Fidelity money market fund yields as of Dec 13, 2026: SPRXX 3.79%, FDLXX 3.77%, FZFXX 3.74%, SPAXX 3.69%, plus fees, minimums and state tax.",
+     _fid_mmf_body, h1="Fidelity money market funds compared: SPAXX vs FDLXX vs FZFXX vs SPRXX", faqs=_fid_mmf_faqs)
 
 # 13) Ally vs Marcus savings — rates from each bank's page, read Nov 17, 2026. Ship staged copy as written.
 _ally_faqs = [
