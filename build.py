@@ -5600,6 +5600,66 @@ def _f6_cut(s, _any_note=False):
         walk(d)
         return '<script type="application/ld+json">' + json.dumps(d, ensure_ascii=False) + '</script>'
     return re.sub(r'<script type="application/ld\+json">(.*?)</script>', _ld, s, flags=re.S)
+# Tina's fixes to the #63 copy (Dec 15, 2026): drop boost percentages, reword the amex-vs-ally APY line,
+# and add a linked "Sources:" line at the end of each of the 27 pair blocks.
+_F6_SRC = {
+    "Amex": "https://www.americanexpress.com/en-us/banking/online-savings/account/",
+    "Ally": "https://www.ally.com/bank/online-savings-account/",
+    "Capital One": "https://www.capitalone.com/bank/savings-accounts/online-performance-savings-account/",
+    "Bask": "https://baskbank.com/products/interest-savings-account",
+    "Marcus": "https://www.marcus.com/us/en/savings/high-yield-savings",
+    "E*TRADE": "https://us.etrade.com/bank/premium-savings-account",
+    "EverBank": "https://www.everbank.com/banking/performance-savings",
+    "CIT": "https://www.cit.com/cit-bank/platinum-savings",
+    "Happen Bank (formerly LendingClub)": "https://www.happen.com/personal-banking/savings/high-yield-savings",
+    "Synchrony": "https://www.synchrony.com/banking/products/high-yield-savings",
+    "Barclays": "https://banking.us.barclays/tiered-savings.html",
+    "Raisin / Western Alliance": "https://www.raisin.com/en-us/banks/western-alliance-bank/",
+    "SoFi": "https://www.sofi.com/banking/high-yield-savings-account/",
+}
+_F6_PAGE_SRC = {
+    "amex-vs-ally-savings": ["Amex", "Ally"],
+    "amex-vs-capital-one-savings": ["Amex", "Capital One"],
+    "bask-vs-ally-savings": ["Bask", "Ally"],
+    "bask-vs-marcus-savings": ["Bask", "Marcus"],
+    "capital-one-vs-marcus-savings": ["Capital One", "Marcus"],
+    "etrade-vs-ally-savings": ["E*TRADE", "Ally"],
+    "etrade-vs-marcus-savings": ["E*TRADE", "Marcus"],
+    "everbank-vs-ally-savings": ["EverBank", "Ally"],
+    "everbank-vs-marcus-savings": ["EverBank", "Marcus"],
+    "cit-bank-vs-ally-savings": ["CIT", "Ally"],
+    "cit-bank-vs-marcus-savings": ["CIT", "Marcus"],
+    "lendingclub-vs-ally-savings": ["Happen Bank (formerly LendingClub)", "Ally"],
+    "lendingclub-vs-marcus-savings": ["Happen Bank (formerly LendingClub)", "Marcus"],
+    "synchrony-vs-amex-savings": ["Synchrony", "Amex"],
+    "synchrony-vs-capital-one-savings": ["Synchrony", "Capital One"],
+    "synchrony-vs-marcus-savings": ["Synchrony", "Marcus"],
+    "everbank-vs-bask-savings": ["EverBank", "Bask"],
+    "everbank-vs-synchrony-savings": ["EverBank", "Synchrony"],
+    "barclays-vs-ally-savings": ["Barclays", "Ally"],
+    "barclays-vs-synchrony-savings": ["Barclays", "Synchrony"],
+    "everbank-vs-barclays-savings": ["EverBank", "Barclays"],
+    "raisin-vs-ally-savings": ["Raisin / Western Alliance", "Ally"],
+    "raisin-vs-barclays-savings": ["Raisin / Western Alliance", "Barclays"],
+    "raisin-vs-everbank-savings": ["Raisin / Western Alliance", "EverBank"],
+    "raisin-vs-synchrony-savings": ["Raisin / Western Alliance", "Synchrony"],
+    "sofi-vs-ally-savings": ["SoFi", "Ally"],
+    "sofi-vs-marcus-savings": ["SoFi", "Marcus"],
+}
+def _f6_fix_block(slug, block):
+    if slug.endswith("-vs-marcus-savings"):
+        block = block.replace("a 1.00% APY boost", "an APY boost")
+    if slug in ("sofi-vs-ally-savings", "sofi-vs-marcus-savings"):
+        block = block.replace("a 1.10% APY boost", "an APY boost")
+        block = block.replace("Its 1.10% APY boost", "Its APY boost")
+    if slug == "amex-vs-ally-savings":
+        block = block.replace("since both pay the same APY this week", "so compare their current APYs in the table above")
+    names = _F6_PAGE_SRC[slug]
+    links = ['<a href="%s" rel="nofollow">%s</a>' % (_F6_SRC[n], html.escape(n, quote=False)) for n in names]
+    line = "<p>Sources: " + " and ".join(links) + ".</p>"
+    if not block.endswith("</div>"):
+        raise SystemExit(f"F6: unexpected block end on {slug}")
+    return block[:-len("</div>")] + line + "</div>"
 for _slug, _block in list(_F6_B1.items()) + list(_F6_B23.items()):
     _f = os.path.join(args.out, _slug.strip("/"), "index.html")
     _s = _f6_cut(open(_f).read(), _slug in _F6_B23)
@@ -5607,7 +5667,7 @@ for _slug, _block in list(_F6_B1.items()) + list(_F6_B23.items()):
     if _i < 0:
         raise SystemExit(f"F6: no Questions heading on {_slug}")
     _j = _s.rfind("<div", 0, _i)
-    _s = _s[:_j] + _block + _s[_j:]
+    _s = _s[:_j] + _f6_fix_block(_slug, _block) + _s[_j:]
     open(_f, "w").write(_s)
 
 PAGES.remove("/404/")
