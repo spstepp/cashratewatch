@@ -709,6 +709,190 @@ def auction_on(row):
 def tbill_term(row):
     return row["name"].replace("US T-Bill ", "")
 
+# F5: CD rows loaded early so /savings/ can cite fixed-term rates.
+CD_CSV = os.path.join(os.path.dirname(os.path.abspath(args.csv)), "cd_seed.csv")
+CD = []
+if os.path.exists(CD_CSV):
+    with open(CD_CSV, newline="") as f:
+        for r in csv.DictReader(f):
+            try: r["rate"] = float(r["rate_apy"])
+            except ValueError: continue
+            r["months"] = int(r["term_months"])
+            CD.append(r)
+
+
+# ---------- F5 (Sarah diagnosis 2026-12-18): dated answer blocks + question-style H2s ----------
+# Every figure comes from the rows build.py already loads (rates_seed.csv, written out as rates.json; cd_seed.csv for CDs).
+def _f5_src(row, label=None):
+    url = human_source((row.get("source_url") or "").strip(), row.get("category"))
+    lab = label or "source"
+    return f'<a href="{e(url)}" rel="nofollow noopener" target="_blank">{e(lab)}</a>' if url else e(lab)
+
+def _f5_read(row):
+    return datetime.strptime(row["fetched_at"][:10], "%Y-%m-%d").strftime("%b %-d, %Y")
+
+def _f5_mdy(s):
+    m, d, y = s.split("/")
+    y = int(y) + (2000 if len(y) == 2 else 0)
+    return datetime(int(y), int(m), int(d)).strftime("%b %-d, %Y")
+
+def _f5_checked(row):
+    d = _f5_read(row)
+    return f"checked {d}" if d == UPD_S else f"last checked {d}"
+
+_F5_SHORT = {"Marcus by Goldman Sachs": "Marcus"}
+def _f5_bn(b): return _F5_SHORT.get(b, b)
+_f5_cd_upd = datetime.strptime(max(r["fetched_at"][:10] for r in CD), "%Y-%m-%d").strftime("%b %-d, %Y") if CD else ""
+
+def _f5_join(xs): return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+
+def _f5_box(text):
+    return f'<p class="answer" data-f5="answer">{text}</p>'
+
+def _f5_h2(q, *paras):
+    return '<div class="prose" data-f5="qa"><h2>' + e(q) + '</h2>' + "".join(f"<p>{p}</p>" for p in paras) + '</div>'
+
+def _f5_lock(row):
+    m = RATE_LOCK.search(row.get("notes") or "")
+    return f" ({m.group(1).lower()} for new users)" if m else ""
+
+# Savings
+def f5_savings_answer(rs):
+    if not rs: return ""
+    top = rs[0]
+    return _f5_box(f'The highest savings rate we track is {e(top["name"])} at <b>{e(top["rate_apy"])}% APY</b>{e(_f5_lock(top))}, '
+                   f'as of {e(UPD_S)}. Source: {_f5_src(top, "the provider\'s rate page")}.')
+
+def f5_savings_bank_rates(rs):
+    if not rs: return ""
+    top, lo = rs[0], min(rs, key=lambda r: r["rate"])
+    n4 = sum(1 for r in rs if r["rate"] >= 4.0)
+    base = ", base rate" if "base apy" in (lo.get("notes") or "").lower() else ""
+    return _f5_h2("What are bank interest rates and banking rates on savings right now?",
+        f'Savings APYs at the {len(rs)} online banks we track run from {e(lo["rate_apy"])}% ({e(lo["name"])}{base}) '
+        f'to {e(top["rate_apy"])}% ({e(top["name"])}{", " + e(_f5_lock(top).strip()[1:-1]) if _f5_lock(top) else ""}), as of {e(UPD_S)}.'
+        + (f' {n4} of them pay 4.00% APY or more.' if n4 > 1 else "")
+        + ' These are variable rates, so compare by APY and check the bank\'s page before you open an account.')
+
+def f5_savings_cd_sections():
+    if not CD: return ""
+    hi = max(CD, key=lambda r: r["rate"])
+    ties = [r for r in CD if r["rate"] == hi["rate"]]
+    names = _f5_join([f'{_f5_bn(r["bank"])} {r["term_label"]}' for r in ties])
+    tb = [r for r in SHOWN if r["category"] == "tbill"]
+    tbtop = max(tb, key=lambda r: r["rate"]) if tb else None
+    fixed = _f5_h2("What are the best fixed-term bond and CD rates?",
+        f'The best fixed-term rates we track are CD rates. The highest is {e(hi["rate_apy"])}% on the {e(names)} CD{"s" if len(ties) > 1 else ""}, '
+        f'as of {e(_f5_cd_upd)}. A CD locks its APY for the term, and taking money out early costs a penalty. '
+        + (f'T-bills also lock a rate for a set term: the {e(tbill_term(tbtop))} bill\'s latest auction high investment rate is {e(tbtop["rate_apy"])}%'
+           + (f', from the {e(auction_on(tbtop))} auction' if auction_on(tbtop) else "") + '. ' if tbtop else "")
+        + 'See <a href="/cd-rates/">CD and fixed-term rates</a> for every term.')
+    ms = _f5_h2("What are Morgan Stanley CD rates?",
+        'Morgan Stanley CD rates aren\'t among the CDs we track, so check Morgan Stanley\'s own CD page for its current APYs. '
+        f'For comparison, the CDs we do track pay up to {e(hi["rate_apy"])}% APY ({e(names)}), as of {e(_f5_cd_upd)}. '
+        'E*TRADE savings, which Morgan Stanley Private Bank offers, is covered on '
+        '<a href="/etrade-vs-marcus-savings/">E*TRADE vs Marcus savings</a>.')
+    return fixed + ms
+
+# Money market funds
+def _f5_mm_asof(rows):
+    ds = sorted({note_as_of(r) for r in rows if note_as_of(r)})
+    if len(ds) == 1: return f"7-day yields as of {_f5_mdy(ds[0])}"
+    if len(ds) > 1: return f"7-day yields as of {_f5_mdy(ds[0])} to {_f5_mdy(ds[-1])}"
+    return f"7-day yields checked {UPD_S}"
+
+def f5_mm_answer(MM):
+    if not MM: return ""
+    top = MM[0]
+    return _f5_box(f'The highest money market fund yield we track is {e(top["name"])} at <b>{e(top["rate_apy"])}%</b>, '
+                   f'{e(_f5_mm_asof([top]).replace("7-day yields", "a 7-day yield", 1))}. Source: {_f5_src(top, "the fund company\'s page")}.')
+
+def f5_mm_sections(MM, fams):
+    if not MM: return ""
+    bits = []
+    for fam, rs in sorted(fams.items(), key=lambda kv: -kv[1][0]["rate"]):
+        t = rs[0]
+        bits.append(f'{e(fam)}: {e(t["name"])} at {e(t["rate_apy"])}%')
+    best = _f5_h2("What are the best money market funds right now?",
+        f'Of the {len(MM)} Vanguard, Schwab and Fidelity money market funds we track, {e(MM[0]["name"])} has the highest yield at {e(MM[0]["rate_apy"])}%. '
+        f'The top fund at each company: {e("; ".join(bits))}. {e(_f5_mm_asof(MM))}. '
+        'Money market funds are not FDIC-insured. At a broker, SIPC covers you if the broker fails, but not if the fund loses value.')
+    lo = MM[-1]
+    yld = _f5_h2("What money market yield do these funds pay?",
+        f'The money market yields we track run from {e(lo["rate_apy"])}% ({e(ticker(lo["name"]))}) to {e(MM[0]["rate_apy"])}% ({e(ticker(MM[0]["name"]))}), '
+        f'{e(_f5_mm_asof(MM))}. A money market yield is the fund\'s 7-day yield: its income over the last seven days, after fund expenses, annualized. '
+        'It changes as short-term rates change.')
+    return best + yld
+
+# Treasury bills
+def f5_tb_answer(rs):
+    if not rs: return ""
+    top = max(rs, key=lambda r: r["rate"])
+    auc = auction_on(top)
+    return _f5_box(f'The highest Treasury bill rate from the latest auctions is the {e(tbill_term(top))} bill at <b>{e(top["rate_apy"])}%</b>'
+                   + (f', from the {e(auc)} auction' if auc else "")
+                   + f'. Auction results checked {e(UPD_S)}. Source: {_f5_src(top, "TreasuryDirect auction results")}.')
+
+def f5_tb_sections(rs):
+    if not rs: return ""
+    order = {"4-week": 4, "6-week": 6, "8-week": 8, "13-week": 13, "17-week": 17, "26-week": 26, "52-week": 52}
+    rows = sorted(rs, key=lambda r: order.get(tbill_term(r), 99))
+    items = []
+    for r in rows:
+        a = auction_on(r)
+        items.append(f'{e(tbill_term(r))} {e(r["rate_apy"])}%' + (f' ({e(a)})' if a else ""))
+    by = {tbill_term(r): r for r in rs}
+    tb12 = ""
+    if "4-week" in by and "52-week" in by:
+        a4, a52 = by["4-week"], by["52-week"]
+        d4, d52 = auction_on(a4), auction_on(a52)
+        tb12 = _f5_h2("What are 1-month and 12-month Treasury bill rates?",
+            f'The 1-month Treasury bill is the 4-week bill. Its latest auction high investment rate is {e(a4["rate_apy"])}%'
+            + (f', from the {e(d4)} auction' if d4 else "") + '. '
+            f'The 12-month Treasury bill is the 52-week bill, at {e(a52["rate_apy"])}%'
+            + (f' from the {e(d52)} auction' if d52 else "") + '. '
+            'Treasury auctions the 52-week bill every four weeks, so that rate changes less often than the shorter bills. '
+            f'Checked {e(UPD_S)}.')
+    return _f5_h2("What are Treasury bill rates today?",
+        'The latest Treasury bill rates, as each term\'s latest auction high investment rate, with the auction date in brackets: '
+        + e("; ".join(items)) + f'. Checked {e(UPD_S)}. '
+        'These are auction results. The yield on the secondary market moves daily, so a broker\'s quote can differ a little.') + tb12
+
+# Broker cash
+def f5_bc_answer(bc):
+    if not bc: return ""
+    top = bc[0]
+    paid = " (needs a paid plan)" if _fee_re.search(top.get("notes") or "") else ""
+    return _f5_box(f'The highest broker cash rate we track is {e(top["name"])} at <b>{e(top["rate_apy"])}% APY</b>{paid}, '
+                   f'{"as of " + e(UPD_S) if _f5_read(top) == UPD_S else e(_f5_checked(top)) + "; rates on this page as of " + e(UPD_S)}. Source: {_f5_src(top, "the broker\'s page")}.')
+
+def f5_bc_sections(bc, mm):
+    if not bc: return ""
+    top = bc[0]
+    paid = bool(_fee_re.search(top.get("notes") or ""))
+    free = _bc_free[0] if _bc_free else None
+    s1 = _f5_h2("Which brokerage has the best cash sweep rates?",
+        f'{e(top["name"])} pays the most on idle cash of the broker cash rates we track, at {e(top["rate_apy"])}% APY'
+        + (" (it needs a paid plan)" if paid else "")
+        + (f'. With no paid plan, {e(free["name"])} pays the most, at {e(free["rate_apy"])}%' if free and free is not top else "")
+        + f'. Rates as of {e(UPD_S)}.')
+    s2 = ""
+    if _rh:
+        s2 = _f5_h2("What are the best Robinhood Gold cash sweep alternatives?",
+            f'Robinhood Gold High-Yield Cash pays {_rh["rate_apy"]}%, but it needs a paid Gold subscription. '
+            + ("Without a paid plan, " + _join_and([f'{e(r["name"])} pays {e(r["rate_apy"])}%' for r in _alts]) + ". " if _alts else "")
+            + ("If you'd rather buy a fund, " + " and ".join(f'{e(r["name"])} yields {e(r["rate_apy"])}% (7-day)' for r in _alt_mm) + ". " if _alt_mm else "")
+            + f'Rates as of {e(UPD_S)}.')
+    s3 = ""
+    if mm:
+        s3 = _f5_h2("What is the best brokerage cash sweep for idle cash?",
+            f'A default sweep can pay very little'
+            + (f': {_sweep["name"]} pays {_sweep["rate_apy"]}% APY' if _sweep else "")
+            + f'. The top money market fund we track, {e(mm[0]["name"])}, has a {e(mm[0]["rate_apy"])}% 7-day yield, and you can usually buy it in the same brokerage account. '
+            f'Rates as of {e(UPD_S)}.')
+    return s1 + s2 + s3
+# ---------- end F5 helpers ----------
+
 CATS = [
  ("/savings/", "hysa", "High-yield savings account rates", "Best high-yield savings account rates this week",
   "Online banks pay far more than the national average savings rate. All of these are FDIC-insured bank deposits up to $250,000 per depositor, per bank. Watch for promo rates and balance tiers, noted under each name."),
@@ -813,8 +997,16 @@ for path, cat, h1, title, intro in CATS:
         extra_rel = ('<div class="prose"><p>Related: <a href="/t-bills-vs-money-market-funds/">T-bills vs money market funds</a>.</p></div>')
     elif path == "/broker-cash/":
         extra_rel = ('<div class="prose"><p>Related: <a href="/schwab-bank-sweep-vs-swvxx/">Schwab bank sweep vs SWVXX</a> and <a href="/rate-changes/">what moved this week</a>.</p></div>')
-    body = (upd(len(rs)) + f'<p class="lead">{lead}</p>' + table(rs) + TABLE_NOTE + (USDC_NOTE if cat == "usdc" else "")
-            + cat_chart(cat, CAT_LABEL[cat]) + faq_block(faqs) + extra_rel + RISK_EXPLAINER + NEWSLETTER)
+    _f5_ans, _f5_secs = "", ""
+    if path == "/savings/":
+        _f5_ans = f5_savings_answer(rs)
+    elif path == "/treasury-bills/":
+        _f5_ans = f5_tb_answer(rs)
+    body = (upd(len(rs)) + _f5_ans + f'<p class="lead">{lead}</p>' + table(rs) + TABLE_NOTE + (USDC_NOTE if cat == "usdc" else "")
+            + cat_chart(cat, CAT_LABEL[cat])
+            + (f5_savings_bank_rates(rs) + f5_savings_cd_sections() if path == "/savings/" else "")
+            + (f5_tb_sections(rs) if path == "/treasury-bills/" else "")
+            + faq_block(faqs) + extra_rel + RISK_EXPLAINER + NEWSLETTER)
     page(path, page_title, page_desc, body, h1=page_h1, faqs=faqs)
 
 # Comparison: USDC vs HYSA
@@ -917,7 +1109,7 @@ if bc and mm:
     if _f3: bc_faqs.append(("What are the alternatives to Robinhood Gold's cash sweep?", _f3))
     bc_faqs += [("Is a cash sweep or a money market fund better for idle cash?", _a2),
                 ("Is sweep cash FDIC or SIPC insured?", _f5)]
-body = f"""{upd(len(bc) + len(mm))}<div class="prose">
+body = f"""{upd(len(bc) + len(mm))}{f5_bc_answer(bc) if bc and mm else ""}<div class="prose">
 <p class="lead">Your brokerage may be paying you almost nothing on idle cash. Compare what the major brokers pay on uninvested cash, as of the dates shown, with the money market funds you can buy instead.</p>
 {_bc_lead}<h2>Broker cash rates</h2></div>{table(bc, filters=False)}<div class="prose">
 <ul>
@@ -928,7 +1120,7 @@ body = f"""{upd(len(bc) + len(mm))}<div class="prose">
 </ul>
 <h2>Money market funds you can buy instead</h2></div>{table(mm, filters=False)}{TABLE_NOTE}<div class="prose">
 <p>Money market funds are SIPC-covered securities, not FDIC deposits; see the risk labels below. Some funds have minimums (Vanguard's are $3,000, except VMFXX used as the brokerage settlement fund, which has none).</p>
-<p>Related: <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a> and the <a href="/best-money-market-funds/">Vanguard vs Schwab vs Fidelity money market fund hub</a>.</p></div>{bc_cmp}{faq_block(bc_faqs)}{RISK_EXPLAINER}{NEWSLETTER}"""
+<p>Related: <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a> and the <a href="/best-money-market-funds/">Vanguard vs Schwab vs Fidelity money market fund hub</a>.</p></div>{bc_cmp}{f5_bc_sections(bc, mm) if bc and mm else ""}{faq_block(bc_faqs)}{RISK_EXPLAINER}{NEWSLETTER}"""
 page("/best-broker-cash-rates/", f"Best broker cash sweep rates ({UPD.strftime('%B %Y')}) | {BRAND}",
      "What Robinhood, Wealthfront, Betterment, Public, IBKR and Schwab pay on uninvested cash, and money market funds that beat a 0.01% default sweep.",
      body, h1="Best broker cash sweep rates", faqs=bc_faqs)
@@ -1014,7 +1206,7 @@ if MM:
                   "The 7-day SEC yield is a standardized measure of a money market fund's income. It takes the fund's income over the last seven days, subtracts fund expenses, and annualizes the result. "
                   "It is not a guaranteed rate and it changes as the fund's holdings and short-term interest rates change.")]
     mm_faqs = (mm_faqs or []) + _mm_faqs2
-    body = f"""{upd(len(MM))}<div class="prose">
+    body = f"""{upd(len(MM))}{f5_mm_answer(MM)}<div class="prose">
 <p class="lead">The money market funds we track from Vanguard, Schwab and Fidelity, ranked by 7-day yield. Yields come from each fund company's own pages and are updated weekly.</p>
 <h2>Highest yield at each fund company</h2></div>
 {kv_table(["Fund company", "Highest-yielding fund we track", "7-day yield", "Minimum", "Funds tracked"], fam_rows)}
@@ -1031,7 +1223,7 @@ if MM:
 <li><b>State tax.</b> Part or all of the income from government and Treasury funds may be exempt from state income tax. The rules differ by state, so check the fund's annual tax information.</li>
 <li><b>Risk.</b> Money market funds are not FDIC-insured. They aim to keep a $1 share price, which is not guaranteed. At a brokerage, SIPC covers missing assets if the broker fails, not a drop in the fund's value.</li></ul>
 <p>Compare with <a href="/money-market/">all money market fund yields</a>, with <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings</a>, with <a href="/t-bills-vs-money-market-funds/">T-bills vs money market funds</a>, and with <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a>. For a rate you can lock, see <a href="/cd-vs-money-market-fund/">CD vs money market fund</a>, <a href="/cd-rates/">CD rates</a> and <a href="/cds-vs-t-bills/">CDs vs T-bills</a>.</p></div>
-{faq_block(mm_faqs)}{related("/best-money-market-funds/")}{RISK_EXPLAINER}{NEWSLETTER}"""
+{f5_mm_sections(MM, fams)}{faq_block(mm_faqs)}{related("/best-money-market-funds/")}{RISK_EXPLAINER}{NEWSLETTER}"""
     page("/best-money-market-funds/", f"Best money market fund yields: Vanguard vs Schwab vs Fidelity ({MONTH}) | {BRAND}",
          f"This week's 7-day yields for Vanguard, Schwab and Fidelity money market funds such as {', '.join(ticker(r['name']) for r in MM[:4])}, with minimums and fund types.",
          body, h1="Best money market fund yields: Vanguard vs Schwab vs Fidelity", faqs=mm_faqs)
@@ -3349,15 +3541,6 @@ page("/sofi-vs-ally-savings/",
 # Marcus ($500 minimum, compounds daily, credited monthly, 10-day CD rate guarantee, penalty details in its CD FAQs);
 # Bread Savings ($1,500 minimum, $1,000,000 maximum, penalty 90/180/365 days simple interest by term);
 # EverBank ($1,000 minimum; 7-, 13- and 25-month CDs renew into 6-, 12- and 24-month CDs; penalty not on the page).
-CD_CSV = os.path.join(os.path.dirname(os.path.abspath(args.csv)), "cd_seed.csv")
-CD = []
-if os.path.exists(CD_CSV):
-    with open(CD_CSV, newline="") as f:
-        for r in csv.DictReader(f):
-            try: r["rate"] = float(r["rate_apy"])
-            except ValueError: continue
-            r["months"] = int(r["term_months"])
-            CD.append(r)
 if len(CD) < 1:
     raise SystemExit("cd_seed.csv has no CD rows with an APY; /cd-rates/ would be empty")
 CD.sort(key=lambda r: (r["months"], -r["rate"], r["bank"]))
@@ -5355,6 +5538,54 @@ page("/terms/", f"Terms of use | {BRAND}", f"Terms for using {BRAND}: informatio
 page("/404/", f"Page not found | {BRAND}", "This page does not exist.",
      '<div class="prose"><p class="lead">Sorry, that page doesn\'t exist. It may have moved.</p><ul><li><a href="/">Home: all rates this week</a></li>'
      + "".join(f'<li><a href="{p}">{e(l)}</a></li>' for p, l in NAV) + '</ul></div>', h1="Page not found")
+
+# F6 batch 1 (Dec 15, 2026): cut shared boilerplate on 9 bank-pair pages and add Tina's sourced pair block.
+# Only these slugs are touched; other pair pages stay as they are until their batch.
+_F6_B1 = {
+ "amex-vs-ally-savings": "<div class=\"prose f6\"><h2>Amex and Ally savings: account details side by side</h2>\n<p>American Express National Bank runs the Amex High Yield Savings Account. Amex says there is no minimum balance to open the account, to avoid a fee, or to earn the advertised APY, and it lists no monthly fees. Its phone support is open 24/7. For transfers to or from an outside bank, Amex counts business days as Monday to Friday, excluding holidays. You can start a transfer any time on the website or by phone, but one started after 7:00 PM Eastern Time, or on a non-business day, begins processing on the next business day. Amex notes that deposits may be subject to holds.</p>\n<p>Ally Bank's savings account has no monthly maintenance fees and no minimum balance requirements. Ally limits certain withdrawals and transfers from savings to 10 per statement cycle, counting online and mobile transfers, overdraft transfers, checks and point-of-sale transactions. There is no fee for going over, but Ally says it will close the account if that happens more than occasionally. Inside the account, savings buckets work like digital envelopes and still earn interest on the whole balance. Round ups move spare change from an Ally spending account once they add up to at least $5, in transfers of $5 to $20. You can deposit checks with your phone camera through Ally eCheck Deposit, and Ally offers 24/7 support.</p>\n<p>If you move money out of savings often, the Ally limit matters more than the rate here, since both pay the same APY this week. If you mostly add money and leave it, the two accounts work much the same day to day.</p></div>",
+ "amex-vs-capital-one-savings": "<div class=\"prose f6\"><h2>Amex and Capital One 360 Performance Savings: account details side by side</h2>\n<p>Amex High Yield Savings comes from American Express National Bank, Member FDIC. Amex says no minimum balance is needed to open the account, avoid a fee or earn the APY, and it charges no monthly fees. Phone support runs 24/7. Transfers to or from an outside bank started after 7:00 PM Eastern Time, or on a weekend or holiday, begin processing on the next business day.</p>\n<p>Capital One 360 Performance Savings charges no monthly cycle service charge and has no minimum balance to open or maintain the account. Interest compounds and is credited monthly. You can open it online, on your phone, or at a Capital One branch or Café, and after approval you have 60 days to fund it. You can withdraw online or at a branch, but not at an ATM; Capital One says to move money to a checking account first for ATM cash. The account you use for your first deposit is linked automatically, and you can set up an automatic savings plan. Capital One also notes that deposit accounts opened on or after May 18, 2025 at Capital One or Discover Bank count together for FDIC coverage.</p>\n<p>Capital One is the one of the two with branches and Cafés. Amex savings is online and phone only, with round-the-clock phone support.</p></div>",
+ "bask-vs-ally-savings": "<div class=\"prose f6\"><h2>Bask Interest Savings and Ally savings: account details side by side</h2>\n<p>Bask Bank is a division of Texas Capital Bank, a member of the FDIC. Bask Interest Savings has no monthly account fees and no minimum balance requirement, though Bask says transaction service fees may apply to certain transaction types, listed in its fee schedule. There is no minimum deposit to open, but Bask says it may close an account that stays unfunded for 15 business days. You can manage the account in the Bask Bank mobile app.</p>\n<p>Ally's savings account also has no monthly maintenance fees and no minimum balance requirements. Its limit is on withdrawals: 10 per statement cycle for certain withdrawals and transfers, with no fee for going over, though Ally says it can close an account that exceeds the limit more than occasionally. Ally adds savings buckets and round ups from an Ally spending account, and its support is open 24/7.</p>\n<p>Bask pays more this week, but Ally gives you more ways to sort savings into goals. If you plan to leave a new Bask account empty for a while, fund it within those 15 business days.</p></div>",
+ "bask-vs-marcus-savings": "<div class=\"prose f6\"><h2>Bask Interest Savings and Marcus Online Savings: account details side by side</h2>\n<p>Bask Interest Savings, from Bask Bank, a division of Texas Capital Bank (Member FDIC), charges no monthly account fees and needs no minimum balance. Bask may close an account left unfunded for 15 business days, and says some transaction types can carry service fees.</p>\n<p>Marcus by Goldman Sachs says its Online Savings Account has no fees and no minimum deposit, and opening it needs no credit check. You can open it online or in the Marcus app. Marcus charges no fees for transfers to or from the account, though your other bank might. Most ACH transfers are processed within 24 hours, and wires are available. Transfers of $100,000 or less made by 12 pm ET on a business day are processed by 5 pm ET that day. Marcus says there is currently no limit on the number of withdrawals or transfers. A referral can give you and a friend who is new to Marcus a 1.00% APY boost for 3 months, and you can refer up to 5 friends. Marcus notes that maximum balance limits apply. Deposits are held by Goldman Sachs Bank USA, Salt Lake City Branch, Member FDIC.</p>\n<p>For frequent withdrawals, Marcus states no limit, while Bask doesn't publish one on its savings page. Marcus is also the one with same-day processing for transfers up to $100,000.</p></div>",
+ "capital-one-vs-marcus-savings": "<div class=\"prose f6\"><h2>Capital One 360 Performance Savings and Marcus Online Savings: account details side by side</h2>\n<p>Capital One 360 Performance Savings has no monthly cycle service charge and no minimum balance to open or keep the account. You can open it online, in the Capital One Mobile app, or at a branch or Café, and you have 60 days after approval to fund it. Withdrawals work online or at a branch, not at an ATM. Interest is compounded and credited monthly.</p>\n<p>Marcus Online Savings has no fees and no minimum deposit. It has no branches; you manage it online, in the Marcus app, or by phone. Marcus processes transfers of $100,000 or less made by 12 pm ET on a business day by 5 pm ET the same day, charges no transfer fees of its own, and currently sets no limit on withdrawals or transfers. Referral boosts of 1.00% APY for 3 months are available for up to 5 friends new to Marcus.</p>\n<p>Pick Capital One if you want to walk into a branch. Pick Marcus if you move large amounts and want same-day transfers.</p></div>",
+ "etrade-vs-ally-savings": "<div class=\"prose f6\"><h2>E*TRADE Premium Savings and Ally savings: account details side by side</h2>\n<p>E*TRADE's Premium Savings Account is offered by Morgan Stanley Private Bank, National Association, Member FDIC. E*TRADE says no minimum deposit is needed to open it, there are no monthly fees and no ongoing balance requirements, but an account not funded within 90 days will be closed. The promotional APY is for a new Premium Savings Account only and stays fixed for 6 months from opening, on balances up to $10,000,000. Transfers between existing E*TRADE accounts are processed immediately. Money moved in from an outside account by 4 p.m. ET is available for investment or withdrawal on the third business day after the deposit. Mobile check deposit is limited to $250,000 per day, per customer logon. Support is open 24/7, 365 days a year.</p>\n<p>Ally Bank savings has no monthly maintenance fees and no minimum balance requirements, and no funding deadline is listed on its savings page. Ally caps certain withdrawals and transfers at 10 per statement cycle and can close an account that goes over more than occasionally. Its savings buckets, recurring transfers and round ups are built for splitting savings into goals.</p>\n<p>If you already invest at E*TRADE, moving cash between the savings account and the brokerage account is instant. If you dip into savings often, Ally's withdrawal limit is the rule to watch.</p><p>Timing differs in a way the rates don't show. An outside deposit into E*TRADE Premium Savings sent by 4 p.m. ET can take until the third business day to become available, so money you might need this week shouldn't be in transit. Ally's limit works the other way round: it caps how often money leaves savings, not how soon incoming deposits can be used. Ally also lets you add cash to a Spending Account at participating retail locations by showing a barcode from the Ally app, then move it to savings.</p>\n<p>Coverage differs too. Ally Bank is a Member FDIC, with deposits insured up to the maximum allowed by law. E*TRADE describes its Premium Savings deposit program as designed to offer up to $500,000 of FDIC coverage on individual accounts, by sending deposits to other FDIC member banks.</p></div>",
+ "etrade-vs-marcus-savings": "<div class=\"prose f6\"><h2>E*TRADE Premium Savings and Marcus Online Savings: account details side by side</h2>\n<p>The E*TRADE Premium Savings Account, from Morgan Stanley Private Bank, National Association, needs no minimum deposit, charges no monthly fees and has no ongoing balance requirements. It must be funded within 90 days or it will be closed. Its new-account promotional APY is fixed for six months, then the variable base rate applies. Transfers between E*TRADE accounts happen immediately, while deposits from outside banks sent by 4 p.m. ET become available on the third business day. E*TRADE says its deposit program can move balances to other FDIC member banks to give additional coverage.</p>\n<p>Marcus Online Savings, from Goldman Sachs Bank USA, has no fees, no minimum deposit and no credit check to open. Marcus says it currently has no limit on withdrawals or transfers, and it processes transfers of $100,000 or less requested by 12 pm ET on a business day by 5 pm ET that day. Most ACH transfers go through within 24 hours. Marcus charges no transfer fees, and a referral can add a 1.00% APY boost for 3 months for both people.</p>\n<p>E*TRADE suits someone who wants a fixed promo rate for six months and already uses E*TRADE. Marcus suits someone who moves money in and out often, since it states no withdrawal limit and offers same-day processing on transfers up to $100,000.</p><p>Opening rules are close but not identical. Neither asks for a minimum deposit. E*TRADE closes a Premium Savings account that isn't funded within 90 days. Marcus says it needs no minimum deposit and no credit check, and you can apply online or in the Marcus app. Marcus also says you start earning interest on an incoming transfer the day your request is received.</p>\n<p>On speed, Marcus gives a same-day cutoff: transfers of $100,000 or less requested by 12 pm ET on a business day are processed by 5 pm ET. E*TRADE's instant transfers apply between its own accounts, while outside deposits sent by 4 p.m. ET are available on the third business day. If you expect to pull savings back out quickly, that difference matters more than it looks.</p></div>",
+ "everbank-vs-ally-savings": "<div class=\"prose f6\"><h2>EverBank Performance Savings and Ally savings: account details side by side</h2>\n<p>EverBank Performance Savings has no monthly maintenance fee at any balance, and no minimum to open. You earn interest no matter the balance. EverBank says the APY it advertises is for new accounts only and may not apply to existing accounts. You can deposit by online transfer or mobile deposit, and the app takes mobile deposits up to $50,000 a day with no mobile check deposit fee. You can also send money by wire or mail, or visit an EverBank financial center in Florida, California or New York to make a deposit. Transfers between EverBank and accounts at other banks can be one-time or recurring, and direct deposit is available. EverBank says deposits are FDIC insured up to $250,000 per depositor for each ownership category.</p>\n<p>Ally's savings account has no monthly maintenance fees and no minimum balance. Ally limits certain withdrawals and transfers to 10 per statement cycle, with no fee for going over but possible account closure if it happens more than occasionally. Ally eCheck Deposit lets you deposit checks with your phone camera, and buckets and round ups help organize savings.</p>\n<p>EverBank pays more this week, but check whether the new-account APY will still apply later. Ally is the better fit if you want to split savings into buckets.</p><p>EverBank lists several ways to fund the account: an online transfer, a mobile deposit, a wire, a mailed check, direct deposit, or a visit to one of its financial centers in Florida, California or New York. Ally's savings page focuses on online transfers, wire transfers and eCheck Deposit in the app, and Ally has no branches listed there.</p>\n<p>The withdrawal rule is clearer at Ally, which states the 10-per-statement-cycle limit and what happens if you pass it. EverBank's Performance Savings page doesn't state a withdrawal limit, so check its account agreement if you expect to move money out often. EverBank does say you can set up recurring transfers from other banks, which helps if you save a set amount each payday.</p></div>",
+ "everbank-vs-marcus-savings": "<div class=\"prose f6\"><h2>EverBank Performance Savings and Marcus Online Savings: account details side by side</h2>\n<p>EverBank Performance Savings charges no monthly maintenance fee and has no minimum to open, and it pays interest on any balance. The advertised APY is for new accounts only and may not apply to existing ones. Mobile deposits in the app go up to $50,000 a day with no mobile deposit fee, and EverBank accepts wire and mail deposits. It also has financial centers in Florida, California and New York where you can make a deposit.</p>\n<p>Marcus by Goldman Sachs Online Savings has no fees and no minimum deposit, and no credit check is needed to open it. It is online and app based. Marcus processes transfers of $100,000 or less made by 12 pm ET on a business day by 5 pm ET that day, and says there is currently no limit on withdrawals or transfers. Most ACH transfers are processed within 24 hours. A Marcus referral can give both people a 1.00% APY boost for 3 months, for up to 5 friends.</p>\n<p>EverBank is the only one of the two with branches you can visit. Marcus is the one that spells out same-day transfer processing and no withdrawal limit.</p><p>Both accounts can be funded from another bank. EverBank lets you set those transfers up one at a time or on a recurring schedule, and it also takes mailed deposits. Marcus offers easy transfers to and from other banks, and says you start earning interest on an incoming transfer the day the request is received.</p>\n<p>Marcus says outright that there is currently no limit on withdrawals or transfers from Online Savings, and that it charges no transfer fees of its own, though the other bank may. EverBank's Performance Savings page doesn't state a withdrawal limit. If you plan to move money out often, ask EverBank before you open the account, and note that its advertised APY is for new accounts only.</p><p>EverBank and Marcus both sell CDs; see <a href=\"/everbank-vs-marcus-cd/\">EverBank vs Marcus CD rates</a>.</p></div>"
+}
+_F6_NOTE_RE = re.compile(r"<p>Rates are from each bank's own savings page\.(?: Confirm the current APY there before you move money\.)?</p>")
+def _f6_cut(s):
+    s = re.sub(r"<h2>[^<]*vs a money market fund</h2>\s*<p>.*?</p>", "", s, flags=re.S)
+    s = re.sub(r"<h2>If you won't need the money for a year</h2>\s*<p>.*?</p>", "", s, flags=re.S)
+    s = re.sub(r"<li><b>You want the most interest[^<]*</b>.*?</li>", "", s, flags=re.S)
+    s = re.sub(r"<h3>Do [^<]* savings rates change\?</h3>\s*<p>Yes\. Both are variable.*?</p>", "", s, flags=re.S)
+    s = _F6_NOTE_RE.sub('<p class="f6-note">Rates are from each bank\'s own savings page. Confirm the current APY there before you move money.</p>', s)
+    def _ld(m):
+        try:
+            d = json.loads(m.group(1))
+        except Exception:
+            return m.group(0)
+        def walk(o):
+            if isinstance(o, dict):
+                if o.get("@type") == "FAQPage" and isinstance(o.get("mainEntity"), list):
+                    o["mainEntity"] = [q for q in o["mainEntity"] if not (re.match(r"Do .* savings rates change\?$", q.get("name", "")) and str(q.get("acceptedAnswer", {}).get("text", "")).startswith("Yes. Both are variable"))]
+                for v in o.values():
+                    walk(v)
+            elif isinstance(o, list):
+                for v in o:
+                    walk(v)
+        walk(d)
+        return '<script type="application/ld+json">' + json.dumps(d, ensure_ascii=False) + '</script>'
+    return re.sub(r'<script type="application/ld\+json">(.*?)</script>', _ld, s, flags=re.S)
+for _slug, _block in _F6_B1.items():
+    _f = os.path.join(args.out, _slug.strip("/"), "index.html")
+    _s = _f6_cut(open(_f).read())
+    _i = _s.find("<h2>Questions</h2>")
+    if _i < 0:
+        raise SystemExit(f"F6: no Questions heading on {_slug}")
+    _j = _s.rfind("<div", 0, _i)
+    _s = _s[:_j] + _block + _s[_j:]
+    open(_f, "w").write(_s)
+
 PAGES.remove("/404/")
 shutil.move(os.path.join(args.out, "404", "index.html"), os.path.join(args.out, "404.html")); os.rmdir(os.path.join(args.out, "404"))
 p0, p1, p2 = EMAIL_PARTS
