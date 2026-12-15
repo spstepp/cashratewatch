@@ -571,10 +571,20 @@ def meta_desc(text, limit=155):
     return cut
 
 _UPD_RE = re.compile(r'<p class="upd">Updated ([A-Z][a-z]{2} \d{1,2}, \d{4})')
+# Pages with no "Updated" line but another printed date (F10, Dec 15, 2026).
+_PRINTED_DATE_FALLBACK = {
+    "/rate-changes/": re.compile(r'Week of ([A-Z][a-z]{2} \d{1,2}, \d{4}) vs'),
+    "/marcus-vs-bread-savings-cd/": re.compile(r'<p class="upd">Rates from ([A-Z][a-z]{2} \d{1,2}, \d{4})'),
+    "/everbank-vs-marcus-cd/": re.compile(r'<p class="upd">Rates checked ([A-Z][a-z]{2} \d{1,2}, \d{4})'),
+    "/bread-savings-vs-everbank-cd/": re.compile(r'<p class="upd">Rates checked ([A-Z][a-z]{2} \d{1,2}, \d{4})'),
+}
+_PRINTED_PATH = None
 
 def printed_updated_iso(body):
     """ISO date of the first printed 'Updated <date>' line in the page body, or None."""
     m = _UPD_RE.search(body)
+    if not m and _PRINTED_PATH in _PRINTED_DATE_FALLBACK:
+        m = _PRINTED_DATE_FALLBACK[_PRINTED_PATH].search(body)
     if not m:
         return None
     try:
@@ -632,6 +642,8 @@ def faq_block(faqs):
 
 def page(path, title, desc, body, h1=None, items=None, faqs=None):
 
+    global _PRINTED_PATH
+    _PRINTED_PATH = path
     url = BASE + path
     desc = meta_desc(desc)
     body = add_top_signup(path, body)
@@ -640,7 +652,7 @@ def page(path, title, desc, body, h1=None, items=None, faqs=None):
     doc = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}">
-<link rel="canonical" href="{url}"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+{"" if path == "/404/" else f'<link rel="canonical" href="{url}">'}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website"><meta property="og:site_name" content="{BRAND}">
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{url}"><meta name="twitter:card" content="summary">
@@ -681,7 +693,7 @@ home = (upd(len(SHOWN)) + '<p class="lead">Where to park cash in the US this wee
         f'<div class="cards">{"".join(cards)}</div>' + NEWSLETTER_TOP + table(SHOWN) + TABLE_NOTE
         + '<p>Want a rate you can lock? See <a href="/cd-rates/">CD rates</a>, then compare <a href="/cd-vs-high-yield-savings/">a CD vs high-yield savings</a> and <a href="/cds-vs-t-bills/">CDs vs T-bills</a>. Choosing between two big online banks? Try <a href="/sofi-vs-ally-savings/">SoFi vs Ally savings</a>.</p>'
         + (USDC_NOTE if any(r["category"] == "usdc" for r in SHOWN) else "") + NEWSLETTER_FULL + home_chart() + related("/") + RISK_EXPLAINER)
-page("/", f"{BRAND}: best places to park cash this week (savings, money market, T-bills, USDC)",
+page("/", f"{BRAND}: best places to park cash (updated {UPD_S}) (savings, money market, T-bills, USDC)",
      "This week's high-yield savings, money market, broker cash, T-bill and USDC rates, with plain FDIC, SIPC and not-insured labels. Updated weekly.",
      home, h1="Where to park your cash this week", items=SHOWN)
 
@@ -718,7 +730,7 @@ for path, cat, h1, title, intro in CATS:
         top = max(rs, key=lambda r: r["rate"])
         term, auc = tbill_term(top), auction_on(top)
         page_h1 = "Highest T-bill rate this week"
-        page_title = f"Highest T-bill rate this week: {term} {top['rate_apy']}% (updated {UPD_S}) | {BRAND}"
+        page_title = f"Highest T-bill rate: {term} {top['rate_apy']}% (updated {UPD_S}) | {BRAND}"
         top_s = f"The highest T-bill rate this week is the {term} bill at {top['rate_apy']}%"
         if auc:
             top_s += f", the auction high investment rate from the {auc} auction"
@@ -751,7 +763,7 @@ for path, cat, h1, title, intro in CATS:
         _n4 = sum(1 for r in rs if r["rate"] >= 4.0)
         _lk0 = RATE_LOCK.search(_top3[0]["notes"] or "")
         page_h1 = "High-yield savings and bank interest rates"
-        page_title = f"High-yield savings and bank interest rates this week: up to {_top3[0]['rate_apy']}% APY | {BRAND}"
+        page_title = f"High-yield savings and bank interest rates (updated {UPD_S}): up to {_top3[0]['rate_apy']}% APY | {BRAND}"
         lead = (f"{_top3[0]['name']} pays the most this week at {_top3[0]['rate_apy']}% APY"
                 + (f" ({_lk0.group(1).lower()} for new users)" if _lk0 else "")
                 + (f". {_n4} of the {len(rs)} accounts below pay 4.00% APY or more." if _n4 > 1 else ".")
@@ -1068,7 +1080,7 @@ if TB and HY and tb13:
 <li>Promotional savings rates can end. Check the notes under each account.</li></ul>
 <p>See all <a href="/treasury-bills/">T-bill auction rates</a> and <a href="/savings/">savings rates</a>. Related: <a href="/t-bills-vs-money-market-funds/">T-bills vs money market funds</a> and <a href="/high-yield-savings-promo-vs-base-rate/">promo vs ongoing savings rates</a>.</p></div>
 {faq_block(tb_vs_faqs)}{related("/t-bills-vs-high-yield-savings/")}{RISK_EXPLAINER}{NEWSLETTER}"""
-    page("/t-bills-vs-high-yield-savings/", f"T-bill vs HYSA: this week's rates (updated {UPD_S}) | {BRAND}",
+    page("/t-bills-vs-high-yield-savings/", f"T-bill vs HYSA: rates (updated {UPD_S}) | {BRAND}",
          f"This week's T-bill auction rates vs the top high-yield savings APYs, plus how state tax, access to your money and FDIC insurance compare.",
          body, h1="T-bill vs HYSA", faqs=tb_vs_faqs)
 
@@ -1123,7 +1135,7 @@ if HY and MM:
 {faq_block(_hm_faqs)}{related("/high-yield-savings-vs-money-market-fund/")}{RISK_EXPLAINER}{NEWSLETTER}"""
     _hm_plain = re.sub(r"<[^>]+>", "", body.replace(faq_block(_hm_faqs), "") + RISK_EXPLAINER)
     assert _hm_lead in _hm_plain and _hm_fund_sec in _hm_plain and _hm_sipc_key in _hm_plain, "HYSA vs MMF FAQ wording drifted from the page text"
-    page("/high-yield-savings-vs-money-market-fund/", f"High-yield savings vs money market fund rates this week ({MONTH}) | {BRAND}",
+    page("/high-yield-savings-vs-money-market-fund/", f"High-yield savings vs money market fund rates (updated {UPD_S}) | {BRAND}",
          "This week's top high-yield savings APYs vs money market fund 7-day yields, with how FDIC and SIPC protection, access, minimums and taxes differ.",
          body, h1="High-yield savings vs money market funds", faqs=_hm_faqs)
 
@@ -1634,7 +1646,7 @@ if TB and MM:
 </div>
 {faq_block(tbmm_faqs)}{related("/t-bills-vs-money-market-funds/")}{RISK_EXPLAINER}{NEWSLETTER}'''
     page("/t-bills-vs-money-market-funds/",
-         f"T-bills vs money market funds: this week's rates (updated {UPD_S}) | {BRAND}",
+         f"T-bills vs money market funds: rates (updated {UPD_S}) | {BRAND}",
          "This week's T-bill auction rates vs money market fund 7-day yields, including VUSXX and VMFXX, plus how term, access, safety and state tax compare.",
          body, h1="T-bills vs money market funds", faqs=tbmm_faqs)
 
@@ -1785,7 +1797,7 @@ if all(t in _by_t for t in _core):
 </div>
 {faq_block(ticker_faqs)}{related("/spaxx-vs-vmfxx-vs-swvxx/")}{RISK_EXPLAINER}{NEWSLETTER}"""
     page("/spaxx-vs-vmfxx-vs-swvxx/",
-         f"SPAXX vs VMFXX vs SWVXX: which cash fund pays more this week ({MONTH}) | {BRAND}",
+         f"SPAXX vs VMFXX vs SWVXX: which cash fund pays more (updated {UPD_S}) | {BRAND}",
          "SPAXX, VMFXX and SWVXX compared: this week's 7-day yields, fund type, expenses and minimums, plus when a sibling fund at the same broker pays more.",
          body, h1="SPAXX vs VMFXX vs SWVXX: which cash fund pays more this week", faqs=ticker_faqs)
 
@@ -1859,7 +1871,7 @@ if len(_rc_full) >= 2:
         f"{len(_rc_flat)} held, week of {_rc_fd(_rc_cur)} vs {_rc_fd(_rc_prev)}."
     )
     page("/rate-changes/",
-         f"What moved in cash rates this week (updated {_rc_fd(_rc_cur)}) | {BRAND}",
+         f"What moved in cash rates (updated {_rc_fd(_rc_cur)}) | {BRAND}",
          _rc_desc, _rc_body, h1="What moved in cash rates this week")
 else:
     print("WARNING: not enough history dates with 20+ rows to build /rate-changes/", file=sys.stderr)
@@ -3565,7 +3577,7 @@ _ct_body = (
     + related("/cds-vs-t-bills/") + RISK_EXPLAINER + NEWSLETTER
 )
 page("/cds-vs-t-bills/",
-     f"CDs vs T-bills: which pays more this week? ({MONTH}) | {BRAND}",
+     f"CDs vs T-bills: which pays more? (updated {UPD_S}) | {BRAND}",
      f"The {_ct_last['tl']} T-bill sold at {_ct_last['tb']['rate']:.3f}% and the best {_ct_cdlab(_ct_last['mo'])} CD pays {_ct_last['top']['rate']:.2f}% APY. "
      "Matched terms, the state tax break, early exit and minimums.",
      _ct_body, h1="CDs vs T-bills: which pays more?", faqs=_ct_faqs)
@@ -3668,7 +3680,7 @@ _cs_body = (
     + related("/cd-vs-high-yield-savings/") + RISK_EXPLAINER + NEWSLETTER
 )
 page("/cd-vs-high-yield-savings/",
-     f"CD vs high-yield savings: which pays more this week? ({MONTH}) | {BRAND}",
+     f"CD vs high-yield savings: which pays more? (updated {UPD_S}) | {BRAND}",
      f"Top savings pays {_cs_top['rate']:.2f}% APY this week"
      + (f" and the best 1-year CD pays {_cs_12['rate']:.2f}%" if _cs_12 else "")
      + ". Fixed vs variable rates, same-bank gaps, penalties and when each one wins.",
@@ -3826,7 +3838,7 @@ _cm_body += (
     + related("/cd-vs-money-market-fund/") + RISK_EXPLAINER + NEWSLETTER
 )
 page("/cd-vs-money-market-fund/",
-     f"CD vs money market fund: which pays more this week? ({MONTH}) | {BRAND}",
+     f"CD vs money market fund: which pays more? (updated {UPD_S}) | {BRAND}",
      (f"The best 1-year CD pays {_cm_12['rate']:.2f}% APY and the top money market fund, {_cm_tk(_cm_top)}, yields {_cm_top['rate']:.2f}%. " if _cm_12
       else f"The top money market fund, {_cm_tk(_cm_top)}, yields {_cm_top['rate']:.2f}%. ")
      + "Rate lock, access, FDIC vs SIPC, state tax and minimums.",
@@ -5359,8 +5371,28 @@ open(os.path.join(args.out, "favicon.svg"), "w").write(
  '<path d="M14 44l11-12 8 7 15-17" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'
  '<circle cx="48" cy="22" r="5" fill="#ffd166"/></svg>')
 open(os.path.join(args.out, "robots.txt"), "w").write(f"User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n")
+def page_lastmod(path):
+    """Date (YYYY-MM-DD) this page's content last changed, from git history (F4, Dec 15, 2026).
+    If the freshly built page differs from the committed one, the content changed in this build: use the build date."""
+    import subprocess
+    root = os.path.dirname(os.path.abspath(__file__))
+    rel = (path.strip("/") + "/index.html") if path != "/" else "index.html"
+    built = os.path.join(args.out, rel)
+    try:
+        head = subprocess.run(["git", "-C", root, "show", f"HEAD:{rel}"], capture_output=True)
+        if head.returncode != 0:
+            return datetime.now().strftime("%Y-%m-%d")
+        with open(built, "rb") as fh:
+            if fh.read() != head.stdout:
+                return datetime.now().strftime("%Y-%m-%d")
+        d = subprocess.run(["git", "-C", root, "log", "-1", "--format=%ad", "--date=short", "--", rel],
+                           capture_output=True, text=True).stdout.strip()
+        return d or UPD_ISO
+    except (OSError, subprocess.SubprocessError):
+        return UPD_ISO
+
 sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-for p in PAGES: sm.append(f"<url><loc>{BASE}{p}</loc><lastmod>{UPD_ISO}</lastmod></url>")
+for p in PAGES: sm.append(f"<url><loc>{BASE}{p}</loc><lastmod>{page_lastmod(p)}</lastmod></url>")
 sm.append("</urlset>")
 open(os.path.join(args.out, "sitemap.xml"), "w").write("\n".join(sm) + "\n")
 open(os.path.join(args.out, "rates.json"), "w").write(json.dumps(
