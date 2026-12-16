@@ -357,7 +357,7 @@ RISK_EXPLAINER = """<div class="box risk"><h2 style="margin-top:0">What the risk
 
 # Experiment W2 (Path, 2026-12-08; live by Dec 10, judged Dec 22): on / (top box) and /best-money-market-funds/
 # (W1 top box), say what the email holds and link the newest live issue. Bump SAMPLE_ISSUE_URL when a new issue goes out.
-SAMPLE_ISSUE_URL = "https://cashratewatch.beehiiv.com/p/cashrate-watch-6-where-cash-pays-this-week"
+SAMPLE_ISSUE_URL = "https://cashratewatch.beehiiv.com/p/cashrate-watch-7-where-cash-pays-this-week"
 W2_COPY = {
     "/": ("The top rate in each type, every week",
           "One email: the best savings, money fund, T-bill and CD rates, plus what moved."),
