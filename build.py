@@ -2676,7 +2676,7 @@ _ally_tbl = (
     '<div class="tw"><table class="kv"><thead><tr>'
     "<th></th><th>Ally Online Savings</th><th>Marcus Online Savings</th>"
     "</tr></thead><tbody>"
-    "<tr><td>APY</td><td>3.20% (as of Nov 16, 2026)</td><td>3.75% (as of Dec 15, 2026)</td></tr>"
+    "<tr><td>APY</td><td>3.20% (as of Dec 15, 2026)</td><td>3.75% (as of Dec 15, 2026)</td></tr>"
     "<tr><td>Monthly fees</td><td>None</td><td>None</td></tr>"
     "<tr><td>Minimum deposit</td><td>No minimum stated on the rate page</td><td>No minimum deposit</td></tr>"
     "<tr><td>Insurance</td><td>FDIC</td><td>FDIC</td></tr>"
@@ -2728,7 +2728,7 @@ _coa_tbl = (
     '<div class="tw"><table class="kv"><thead><tr>'
     "<th></th><th>Capital One 360 Performance Savings</th><th>Ally Online Savings</th>"
     "</tr></thead><tbody>"
-    "<tr><td>APY</td><td>3.35% (effective Dec 15, 2026)</td><td>3.20% (as of Nov 16, 2026)</td></tr>"
+    "<tr><td>APY</td><td>3.35% (effective Dec 15, 2026)</td><td>3.20% (as of Dec 15, 2026)</td></tr>"
     "<tr><td>Monthly fees</td><td>$0</td><td>None</td></tr>"
     "<tr><td>Minimum balance</td><td>None</td><td>No minimum stated on the rate page</td></tr>"
     "<tr><td>Rate tiers</td><td>Same rate on the whole balance</td><td>Has balance tiers, but pays the same APY in all of them</td></tr>"
@@ -2738,13 +2738,13 @@ _coa_tbl = (
 )
 _coa_body = (
     '<div class="prose">'
-    '<p class="lead">Capital One pays 3.35% APY this week and Ally pays 3.20%, so Capital One is ahead by 0.15 points. Both are FDIC-insured, both have no monthly fees, and both rates are variable. So the choice comes down to how you bank, not the rate.</p>'
+    '<p class="lead">Capital One pays 3.35% APY this week and Ally pays 3.20%, so Capital One is ahead by 0.15 points. Both are FDIC-insured, both have no monthly fees, and both rates are variable. Capital One pays a little more right now, but the gap is small, so how you like to bank may matter just as much.</p>'
     "<p>Not financial advice.</p>"
     '<p class="upd">Updated Nov 18, 2026</p>'
     "<h2>This week's rates</h2></div>"
     + _coa_tbl
     + '<div class="prose">'
-    "<p>Rates are from each bank's own savings page. Capital One's 3.35% is from Nov 17; confirm the current rate on its page.</p>"
+    "<p>Rates are from each bank's own savings page. Capital One's 3.35% is from Dec 15, 2026; confirm the current rate on its page.</p>"
     "<p>The 0.15-point gap is about $15 a year on $10,000 and $75 on $50,000.</p>"
     "<h2>Which one fits</h2>"
     "<ul>"
@@ -2781,7 +2781,7 @@ _amx_tbl = (
     '<div class="tw"><table class="kv"><thead><tr>'
     "<th></th><th>American Express High Yield Savings</th><th>Marcus Online Savings</th>"
     "</tr></thead><tbody>"
-    "<tr><td>APY</td><td>3.35% (as of Dec 15, 2026)</td><td>3.75% (as of Nov 18, 2026)</td></tr>"
+    "<tr><td>APY</td><td>3.35% (as of Dec 15, 2026)</td><td>3.75% (as of Dec 15, 2026)</td></tr>"
     "<tr><td>Monthly fees</td><td>None</td><td>None</td></tr>"
     "<tr><td>Minimum deposit</td><td>No minimum balance</td><td>No minimum deposit</td></tr>"
     "<tr><td>Insurance</td><td>FDIC</td><td>FDIC</td></tr>"
@@ -2796,7 +2796,7 @@ _amx_body = (
     "<h2>This week's rates</h2></div>"
     + _amx_tbl
     + '<div class="prose">'
-    "<p>Rates are from each bank's own savings page. Amex's 3.35% is from Nov 17; confirm the current rate on its page. Marcus notes that maximum balance limits apply.</p>"
+    "<p>Rates are from each bank's own savings page. Amex's 3.35% is from Dec 15, 2026; confirm the current rate on its page. Marcus notes that maximum balance limits apply.</p>"
     "<p>On $10,000 for a year, the 0.40-point gap is about $40. On $50,000 it's about $200.</p>"
     "<h2>Which one fits</h2>"
     "<ul>"
