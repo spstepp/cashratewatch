@@ -1,57 +1,57 @@
 [
  {
+  "name": "US T-Bill 26-week",
+  "type": "T-bill",
+  "rate_apy": "4.600",
+  "risk": "Treasury-backed",
+  "min_deposit": "$100",
+  "source_url": "https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261214_2.pdf",
+  "fetched_at": "2026-12-15T17:36-07:00"
+ },
+ {
   "name": "US T-Bill 52-week",
   "type": "T-bill",
   "rate_apy": "4.578",
   "risk": "Treasury-backed",
   "min_deposit": "$100",
   "source_url": "https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261124_2.pdf",
-  "fetched_at": "2026-12-08T17:39-07:00"
- },
- {
-  "name": "US T-Bill 26-week",
-  "type": "T-bill",
-  "rate_apy": "4.552",
-  "risk": "Treasury-backed",
-  "min_deposit": "$100",
-  "source_url": "https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261207_2.pdf",
-  "fetched_at": "2026-12-08T17:39-07:00"
- },
- {
-  "name": "US T-Bill 17-week",
-  "type": "T-bill",
-  "rate_apy": "4.438",
-  "risk": "Treasury-backed",
-  "min_deposit": "$100",
-  "source_url": "https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261202_1.pdf",
-  "fetched_at": "2026-12-08T17:39-07:00"
- },
- {
-  "name": "US T-Bill 13-week",
-  "type": "T-bill",
-  "rate_apy": "4.361",
-  "risk": "Treasury-backed",
-  "min_deposit": "$100",
-  "source_url": "https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261207_1.pdf",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
   "name": "Western Alliance Bank High-Yield Savings via Raisin",
   "type": "Savings",
-  "rate_apy": "4.35",
+  "rate_apy": "4.50",
   "risk": "FDIC",
   "min_deposit": "$1",
   "source_url": "https://www.raisin.com/en-us/banks/western-alliance-bank/",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "fetched_at": "2026-12-15T17:36-07:00"
+ },
+ {
+  "name": "US T-Bill 17-week",
+  "type": "T-bill",
+  "rate_apy": "4.459",
+  "risk": "Treasury-backed",
+  "min_deposit": "$100",
+  "source_url": "https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261209_1.pdf",
+  "fetched_at": "2026-12-15T17:36-07:00"
+ },
+ {
+  "name": "US T-Bill 13-week",
+  "type": "T-bill",
+  "rate_apy": "4.387",
+  "risk": "Treasury-backed",
+  "min_deposit": "$100",
+  "source_url": "https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261214_1.pdf",
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
   "name": "US T-Bill 8-week",
   "type": "T-bill",
-  "rate_apy": "4.245",
+  "rate_apy": "4.286",
   "risk": "Treasury-backed",
   "min_deposit": "$100",
-  "source_url": "https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261203_2.pdf",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "source_url": "https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261210_1.pdf",
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
   "name": "EverBank Performance Savings",
@@ -60,7 +60,7 @@
   "risk": "FDIC",
   "min_deposit": "unknown",
   "source_url": "https://www.everbank.com/banking/performance-savings",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
   "name": "Happen Bank (formerly LendingClub) LevelUp Savings",
@@ -69,61 +69,115 @@
   "risk": "FDIC",
   "min_deposit": "$250 deposits to earn APY",
   "source_url": "https://www.happen.com/personal-banking/savings/high-yield-savings",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
   "name": "US T-Bill 4-week",
   "type": "T-bill",
-  "rate_apy": "4.170",
+  "rate_apy": "4.175",
   "risk": "Treasury-backed",
   "min_deposit": "$100",
-  "source_url": "https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261203_1.pdf",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "source_url": "https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261210_2.pdf",
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
   "name": "Vanguard Treasury Money Market (VUSXX)",
   "type": "Money market",
-  "rate_apy": "4.04",
+  "rate_apy": "4.08",
   "risk": "SIPC",
   "min_deposit": "$3,000",
   "source_url": "https://investor.vanguard.com/investment-products/mutual-funds/profile/vusxx",
-  "fetched_at": "2026-12-08T17:39-07:00"
- },
- {
-  "name": "Vanguard Federal Money Market (VMFXX)",
-  "type": "Money market",
-  "rate_apy": "3.94",
-  "risk": "SIPC",
-  "min_deposit": "$3,000",
-  "source_url": "https://investor.vanguard.com/investment-products/mutual-funds/profile/vmfxx",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
   "name": "Bask Bank Savings",
   "type": "Savings",
-  "rate_apy": "3.90",
+  "rate_apy": "4.05",
   "risk": "FDIC",
   "min_deposit": "$0",
   "source_url": "https://baskbank.com/products/interest-savings-account",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "fetched_at": "2026-12-15T17:36-07:00"
+ },
+ {
+  "name": "Vanguard Federal Money Market (VMFXX)",
+  "type": "Money market",
+  "rate_apy": "4.03",
+  "risk": "SIPC",
+  "min_deposit": "$3,000",
+  "source_url": "https://investor.vanguard.com/investment-products/mutual-funds/profile/vmfxx",
+  "fetched_at": "2026-12-15T17:36-07:00"
+ },
+ {
+  "name": "Synchrony High Yield Savings",
+  "type": "Savings",
+  "rate_apy": "4.00",
+  "risk": "FDIC",
+  "min_deposit": "$0",
+  "source_url": "https://www.synchronybank.com/banking/high-yield-savings/",
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
   "name": "Schwab Prime Advantage Money Fund (SWVXX)",
   "type": "Money market",
-  "rate_apy": "3.83",
+  "rate_apy": "3.92",
   "risk": "SIPC",
   "min_deposit": "$0",
   "source_url": "https://www.schwab.com/money-market-funds",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "fetched_at": "2026-12-15T17:36-07:00"
+ },
+ {
+  "name": "Coinbase USDC rewards",
+  "type": "USDC",
+  "rate_apy": "3.90",
+  "risk": "Not insured",
+  "min_deposit": "$0 + Coinbase One ($4.99+/mo)",
+  "source_url": "https://www.coinbase.com/usdc",
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
   "name": "Schwab U.S. Treasury Money Fund (SNSXX)",
+  "type": "Money market",
+  "rate_apy": "3.80",
+  "risk": "SIPC",
+  "min_deposit": "$0",
+  "source_url": "https://www.schwab.com/money-market-funds",
+  "fetched_at": "2026-12-15T17:36-07:00"
+ },
+ {
+  "name": "Wealthfront Cash Account",
+  "type": "Broker cash",
+  "rate_apy": "3.80",
+  "risk": "FDIC",
+  "min_deposit": "$1",
+  "source_url": "https://www.wealthfront.com/cash",
+  "fetched_at": "2026-12-15T17:36-07:00"
+ },
+ {
+  "name": "Schwab Treasury Obligations Money Fund (SNOXX)",
+  "type": "Money market",
+  "rate_apy": "3.78",
+  "risk": "SIPC",
+  "min_deposit": "$0",
+  "source_url": "https://www.schwab.com/money-market-funds",
+  "fetched_at": "2026-12-15T17:36-07:00"
+ },
+ {
+  "name": "Schwab Government Money Fund (SNVXX)",
   "type": "Money market",
   "rate_apy": "3.77",
   "risk": "SIPC",
   "min_deposit": "$0",
   "source_url": "https://www.schwab.com/money-market-funds",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "fetched_at": "2026-12-15T17:36-07:00"
+ },
+ {
+  "name": "Fidelity Treasury Money Market (FZFXX)",
+  "type": "Money market",
+  "rate_apy": "3.76",
+  "risk": "SIPC",
+  "min_deposit": "$0",
+  "source_url": "https://fundresearch.fidelity.com/mutual-funds/summary/316341304",
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
   "name": "CIT Bank Platinum Savings",
@@ -132,52 +186,43 @@
   "risk": "FDIC",
   "min_deposit": "$100 to open; $5,000 for 3.75% (0.25% below)",
   "source_url": "https://www.cit.com/cit-bank/platinum-savings",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
-  "name": "Synchrony High Yield Savings",
+  "name": "Marcus by Goldman Sachs Online Savings",
   "type": "Savings",
   "rate_apy": "3.75",
   "risk": "FDIC",
   "min_deposit": "$0",
-  "source_url": "https://www.synchronybank.com/banking/high-yield-savings/",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "source_url": "https://www.marcus.com/us/en/savings/high-yield-savings",
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
-  "name": "Coinbase USDC rewards",
-  "type": "USDC",
+  "name": "Robinhood Gold High-Yield Cash",
+  "type": "Broker cash",
   "rate_apy": "3.75",
-  "risk": "Not insured",
-  "min_deposit": "$0 + Coinbase One ($4.99+/mo)",
-  "source_url": "https://www.coinbase.com/usdc",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "risk": "FDIC / SIPC",
+  "min_deposit": "$0 + $5/mo Gold",
+  "source_url": "https://robinhood.com/us/en/gold/",
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
-  "name": "Fidelity Treasury Money Market (FZFXX)",
-  "type": "Money market",
-  "rate_apy": "3.69",
-  "risk": "SIPC",
-  "min_deposit": "$0",
-  "source_url": "https://fundresearch.fidelity.com/mutual-funds/summary/316341304",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "name": "Betterment Cash Reserve",
+  "type": "Broker cash",
+  "rate_apy": "3.75",
+  "risk": "FDIC",
+  "min_deposit": "unknown",
+  "source_url": "https://www.betterment.com/cash-reserve",
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
-  "name": "Schwab Treasury Obligations Money Fund (SNOXX)",
+  "name": "Fidelity Government Money Market (SPAXX)",
   "type": "Money market",
-  "rate_apy": "3.69",
+  "rate_apy": "3.71",
   "risk": "SIPC",
   "min_deposit": "$0",
-  "source_url": "https://www.schwab.com/money-market-funds",
-  "fetched_at": "2026-12-08T17:39-07:00"
- },
- {
-  "name": "Schwab Government Money Fund (SNVXX)",
-  "type": "Money market",
-  "rate_apy": "3.68",
-  "risk": "SIPC",
-  "min_deposit": "$0",
-  "source_url": "https://www.schwab.com/money-market-funds",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "source_url": "https://fundresearch.fidelity.com/mutual-funds/summary/31617H102",
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
   "name": "Barclays Tiered Savings",
@@ -186,34 +231,16 @@
   "risk": "FDIC",
   "min_deposit": "$0",
   "source_url": "https://banking.barclaysus.com/online-savings.html",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
-  "name": "Fidelity Government Money Market (SPAXX)",
-  "type": "Money market",
+  "name": "Interactive Brokers (IBKR Pro) cash interest",
+  "type": "Broker cash",
   "rate_apy": "3.64",
   "risk": "SIPC",
-  "min_deposit": "$0",
-  "source_url": "https://fundresearch.fidelity.com/mutual-funds/summary/31617H102",
-  "fetched_at": "2026-12-08T17:39-07:00"
- },
- {
-  "name": "Robinhood Gold High-Yield Cash",
-  "type": "Broker cash",
-  "rate_apy": "3.60",
-  "risk": "FDIC / SIPC",
-  "min_deposit": "$0 + $5/mo Gold",
-  "source_url": "https://robinhood.com/us/en/gold/",
-  "fetched_at": "2026-12-08T17:39-07:00"
- },
- {
-  "name": "Wealthfront Cash Account",
-  "type": "Broker cash",
-  "rate_apy": "3.55",
-  "risk": "FDIC",
-  "min_deposit": "$1",
-  "source_url": "https://www.wealthfront.com/cash",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "min_deposit": "tiered: on USD above $10k",
+  "source_url": "https://www.interactivebrokers.com/en/accounts/fees/pricing-interest-rates.php",
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
   "name": "Schwab Intelligent Portfolios sweep",
@@ -222,25 +249,7 @@
   "risk": "FDIC",
   "min_deposit": "robo account",
   "source_url": "https://www.schwab.com/legal/sip-sweep-current-interest-rates",
-  "fetched_at": "2026-12-08T17:39-07:00"
- },
- {
-  "name": "Marcus by Goldman Sachs Online Savings",
-  "type": "Savings",
-  "rate_apy": "3.50",
-  "risk": "FDIC",
-  "min_deposit": "$0",
-  "source_url": "https://www.marcus.com/us/en/savings/high-yield-savings",
-  "fetched_at": "2026-12-08T17:39-07:00"
- },
- {
-  "name": "Betterment Cash Reserve",
-  "type": "Broker cash",
-  "rate_apy": "3.50",
-  "risk": "FDIC",
-  "min_deposit": "unknown",
-  "source_url": "https://www.betterment.com/cash-reserve",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
   "name": "Vanguard Cash Plus",
@@ -249,16 +258,25 @@
   "risk": "FDIC",
   "min_deposit": "$0",
   "source_url": "https://investor.vanguard.com/accounts-plans/vanguard-cash-plus-account",
-  "fetched_at": "2026-12-01T18:06-07:00"
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
-  "name": "Interactive Brokers (IBKR Pro) cash interest",
-  "type": "Broker cash",
-  "rate_apy": "3.38",
-  "risk": "SIPC",
-  "min_deposit": "tiered: on USD above $10k",
-  "source_url": "https://www.interactivebrokers.com/en/accounts/fees/pricing-interest-rates.php",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "name": "American Express High Yield Savings",
+  "type": "Savings",
+  "rate_apy": "3.35",
+  "risk": "FDIC",
+  "min_deposit": "$0",
+  "source_url": "https://www.americanexpress.com/en-us/banking/online-savings/account/",
+  "fetched_at": "2026-12-15T17:36-07:00"
+ },
+ {
+  "name": "Capital One 360 Performance Savings",
+  "type": "Savings",
+  "rate_apy": "3.35",
+  "risk": "FDIC",
+  "min_deposit": "$0",
+  "source_url": "https://www.capitalone.com/bank/savings-accounts/online-performance-savings-account/",
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
   "name": "SoFi Savings",
@@ -267,7 +285,7 @@
   "risk": "FDIC",
   "min_deposit": "$0",
   "source_url": "https://www.sofi.com/banking/savings-account/",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
   "name": "Public High-Yield Cash Account",
@@ -276,16 +294,7 @@
   "risk": "FDIC",
   "min_deposit": "$0",
   "source_url": "https://public.com/high-yield-cash-account",
-  "fetched_at": "2026-12-08T17:39-07:00"
- },
- {
-  "name": "American Express High Yield Savings",
-  "type": "Savings",
-  "rate_apy": "3.20",
-  "risk": "FDIC",
-  "min_deposit": "$0",
-  "source_url": "https://www.americanexpress.com/en-us/banking/online-savings/account/",
-  "fetched_at": "2026-12-01T18:06-07:00"
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
   "name": "Ally Online Savings",
@@ -294,16 +303,7 @@
   "risk": "FDIC",
   "min_deposit": "$0",
   "source_url": "https://www.ally.com/bank/online-savings-account/",
-  "fetched_at": "2026-12-08T17:39-07:00"
- },
- {
-  "name": "Capital One 360 Performance Savings",
-  "type": "Savings",
-  "rate_apy": "3.20",
-  "risk": "FDIC",
-  "min_deposit": "$0",
-  "source_url": "https://www.capitalone.com/bank/savings-accounts/online-performance-savings-account/",
-  "fetched_at": "2026-12-01T18:06-07:00"
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
   "name": "Citizens Access Savings",
@@ -312,7 +312,7 @@
   "risk": "FDIC",
   "min_deposit": "unknown",
   "source_url": "https://www.citizensaccess.com/savings-account.html",
-  "fetched_at": "2026-12-01T18:06-07:00"
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
   "name": "Varo Savings",
@@ -321,7 +321,7 @@
   "risk": "FDIC",
   "min_deposit": "$0",
   "source_url": "https://www.varomoney.com/savings-account/",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "fetched_at": "2026-12-15T17:36-07:00"
  },
  {
   "name": "Schwab brokerage uninvested cash (Bank Sweep)",
@@ -330,6 +330,6 @@
   "risk": "FDIC",
   "min_deposit": "$0",
   "source_url": "https://www.schwab.com/cash-investments",
-  "fetched_at": "2026-12-08T17:39-07:00"
+  "fetched_at": "2026-12-15T17:36-07:00"
  }
 ]

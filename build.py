@@ -2050,6 +2050,10 @@ if len(_rc_full) >= 2:
         _rc_lis.append("<li>The 52-week bill auctions every four weeks, so it shows no change between auctions.</li>")
     for n in _rc_carried:
         l = _rc_live[n]
+        # A row re-read in this refresh (fetched_at on the current week) is not "could not be re-read",
+        # even when it has no prior-week history point to compare against (Dec 15, 2026 fix).
+        if _rc_cur in _rc_by.get(n, {}) and (l.get("fetched_at") or "")[:10] >= _rc_cur:
+            continue
         _rc_lis.append(
             f"<li>{e(n)}: could not be re-read this week; shown at its last confirmed rate ({e(l.get('rate_apy'))}%), so it is left out of the change tables.</li>"
         )
@@ -2362,7 +2366,7 @@ _wf_need = {
 }
 _wf_boost = {
     "Robinhood Gold High-Yield Cash": "none listed",
-    "Wealthfront Cash Account": "up to 4.45% with boosts",
+    "Wealthfront Cash Account": "up to 4.70% with boosts",
     "Schwab Intelligent Portfolios sweep": "none (resets monthly)",
     "Betterment Cash Reserve": "new-customer boost to 4.25%",
     "Interactive Brokers (IBKR Pro) cash interest": "none",
@@ -2451,7 +2455,7 @@ _wf_body = (
     "<h2>What actually matters</h2>"
     "<ul>"
     + _wf_math
-    + '<li><b>Boosts are temporary or conditional.</b> Wealthfront\'s "up to 4.45%" and Betterment\'s 4.25% are boosts, not the ongoing rate. Compare base rates for money you\'ll leave for a year. See <a href="/high-yield-savings-promo-vs-base-rate/">promo vs base rates</a>.</li>'
+    + '<li><b>Boosts are temporary or conditional.</b> Wealthfront\'s "up to 4.70%" and Betterment\'s 4.25% are boosts, not the ongoing rate. Compare base rates for money you\'ll leave for a year. See <a href="/high-yield-savings-promo-vs-base-rate/">promo vs base rates</a>.</li>'
     '<li><b>These are bank deposits, not funds.</b> Cash is swept to partner banks and covered by FDIC insurance up to the limits of each program. A money market fund like VMFXX or SPAXX pays a bit more this week but isn\'t FDIC-insured. See <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings vs money market funds</a>.</li>'
     "</ul>"
     + _wf_picks
@@ -2662,7 +2666,7 @@ page("/schwab-money-market-funds/",
 # 13) Ally vs Marcus savings — rates from each bank's page, read Nov 17, 2026. Ship staged copy as written.
 _ally_faqs = [
     ("Is Marcus better than Ally?",
-     "On rate, yes this week: 3.50% vs 3.20%. Both have no monthly fees and FDIC insurance. Ally's draw is its budgeting tools; Marcus's is speed on large transfers."),
+     "On rate, yes this week: 3.75% vs 3.20%. Both have no monthly fees and FDIC insurance. Ally's draw is its budgeting tools; Marcus's is speed on large transfers."),
     ("Do Ally and Marcus rates change?",
      "Yes. Both are variable and can change at any time after you open the account. We recheck them every week."),
     ("Is my money safe at Ally or Marcus?",
@@ -2672,7 +2676,7 @@ _ally_tbl = (
     '<div class="tw"><table class="kv"><thead><tr>'
     "<th></th><th>Ally Online Savings</th><th>Marcus Online Savings</th>"
     "</tr></thead><tbody>"
-    "<tr><td>APY</td><td>3.20% (as of Nov 16, 2026)</td><td>3.50% (as of Nov 17, 2026)</td></tr>"
+    "<tr><td>APY</td><td>3.20% (as of Nov 16, 2026)</td><td>3.75% (as of Nov 17, 2026)</td></tr>"
     "<tr><td>Monthly fees</td><td>None</td><td>None</td></tr>"
     "<tr><td>Minimum deposit</td><td>No minimum stated on the rate page</td><td>No minimum deposit</td></tr>"
     "<tr><td>Insurance</td><td>FDIC</td><td>FDIC</td></tr>"
@@ -2691,7 +2695,7 @@ _ally_body = (
     "<p>On $10,000 for a year, the 0.30-point gap is about $30. On $50,000 it's about $150.</p>"
     "<h2>Which one fits</h2>"
     "<ul>"
-    "<li><b>You want the higher rate between the two:</b> Marcus, at 3.50% vs 3.20% this week.</li>"
+    "<li><b>You want the higher rate between the two:</b> Marcus, at 3.75% vs 3.20% this week.</li>"
     "<li><b>You like splitting savings into goals inside one account:</b> Ally's buckets do that while paying interest on the whole balance.</li>"
     "<li><b>You move large sums in and out quickly:</b> Marcus advertises same-day transfers up to $100,000.</li>"
     '<li><b>You want the most interest overall:</b> neither tops our table. On our Nov 17 check, Western Alliance Bank via Raisin paid 4.35% (a 90-day rate lock for new Raisin users), EverBank Performance Savings 4.20%, and Bask Bank 3.90%. Before you chase a headline rate, read <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs base rate</a>.</li>'
@@ -2705,7 +2709,7 @@ _ally_body = (
 )
 page("/ally-vs-marcus-savings/",
      f"Ally vs Marcus: which savings account pays more? ({MONTH}) | {BRAND}",
-     "Marcus pays 3.50% APY this week and Ally pays 3.20%. Both are FDIC-insured with no monthly fees. How they compare, and how they stack up against higher-rate alternatives.",
+     "Marcus pays 3.75% APY this week and Ally pays 3.20%. Both are FDIC-insured with no monthly fees. How they compare, and how they stack up against higher-rate alternatives.",
      _ally_body, h1="Ally vs Marcus: which savings account pays more?", faqs=_ally_faqs)
 
 
@@ -2724,7 +2728,7 @@ _coa_tbl = (
     '<div class="tw"><table class="kv"><thead><tr>'
     "<th></th><th>Capital One 360 Performance Savings</th><th>Ally Online Savings</th>"
     "</tr></thead><tbody>"
-    "<tr><td>APY</td><td>3.20% (effective Nov 17, 2026)</td><td>3.20% (as of Nov 16, 2026)</td></tr>"
+    "<tr><td>APY</td><td>3.35% (effective Nov 17, 2026)</td><td>3.20% (as of Nov 16, 2026)</td></tr>"
     "<tr><td>Monthly fees</td><td>$0</td><td>None</td></tr>"
     "<tr><td>Minimum balance</td><td>None</td><td>No minimum stated on the rate page</td></tr>"
     "<tr><td>Rate tiers</td><td>Same rate on the whole balance</td><td>Has balance tiers, but pays the same APY in all of them</td></tr>"
@@ -2740,7 +2744,7 @@ _coa_body = (
     "<h2>This week's rates</h2></div>"
     + _coa_tbl
     + '<div class="prose">'
-    "<p>Rates are from each bank's own savings page. Capital One's 3.20% is from Nov 17; confirm the current rate on its page.</p>"
+    "<p>Rates are from each bank's own savings page. Capital One's 3.35% is from Nov 17; confirm the current rate on its page.</p>"
     "<p>On $10,000 for a year, the gap is $0. On $50,000 it's still $0.</p>"
     "<h2>Which one fits</h2>"
     "<ul>"
@@ -2765,7 +2769,7 @@ page("/capital-one-vs-ally-savings/",
 # ---- Amex vs Marcus savings (added 2026-11-18 daily build) ----
 _amx_faqs = [
     ("Is Marcus better than Amex for savings?",
-     "On rate, yes this week: 3.50% vs 3.20%. Both have no fees, no minimum and FDIC insurance. Amex's draw is 24/7 phone support; Marcus's is same-day transfers."),
+     "On rate, yes this week: 3.75% vs 3.35%. Both have no fees, no minimum and FDIC insurance. Amex's draw is 24/7 phone support; Marcus's is same-day transfers."),
     ("Does Amex High Yield Savings have a minimum?",
      "No. Amex says there is no minimum balance to open the account, avoid fees, or earn the APY."),
     ("Do Amex and Marcus rates change?",
@@ -2777,7 +2781,7 @@ _amx_tbl = (
     '<div class="tw"><table class="kv"><thead><tr>'
     "<th></th><th>American Express High Yield Savings</th><th>Marcus Online Savings</th>"
     "</tr></thead><tbody>"
-    "<tr><td>APY</td><td>3.20% (as of Nov 17, 2026)</td><td>3.50% (as of Nov 18, 2026)</td></tr>"
+    "<tr><td>APY</td><td>3.35% (as of Nov 17, 2026)</td><td>3.75% (as of Nov 18, 2026)</td></tr>"
     "<tr><td>Monthly fees</td><td>None</td><td>None</td></tr>"
     "<tr><td>Minimum deposit</td><td>No minimum balance</td><td>No minimum deposit</td></tr>"
     "<tr><td>Insurance</td><td>FDIC</td><td>FDIC</td></tr>"
@@ -2792,11 +2796,11 @@ _amx_body = (
     "<h2>This week's rates</h2></div>"
     + _amx_tbl
     + '<div class="prose">'
-    "<p>Rates are from each bank's own savings page. Amex's 3.20% is from Nov 17; confirm the current rate on its page. Marcus notes that maximum balance limits apply.</p>"
+    "<p>Rates are from each bank's own savings page. Amex's 3.35% is from Nov 17; confirm the current rate on its page. Marcus notes that maximum balance limits apply.</p>"
     "<p>On $10,000 for a year, the 0.30-point gap is about $30. On $50,000 it's about $150.</p>"
     "<h2>Which one fits</h2>"
     "<ul>"
-    "<li><b>You want the higher rate between the two:</b> Marcus, at 3.50% vs 3.20% this week.</li>"
+    "<li><b>You want the higher rate between the two:</b> Marcus, at 3.75% vs 3.35% this week.</li>"
     "<li><b>You want to talk to someone at any hour:</b> Amex has 24/7 phone support.</li>"
     "<li><b>You move large sums quickly:</b> Marcus processes transfers of $100,000 or less the same day if sent by 12 pm ET on a business day. Amex transfers sent after 7 pm ET start the next business day.</li>"
     "<li><b>You have a friend at Marcus:</b> Marcus says a referral can give you both a 1.00% rate boost for 3 months.</li>"
@@ -2811,7 +2815,7 @@ _amx_body = (
 )
 page("/amex-vs-marcus-savings/",
      f"Amex vs Marcus: which savings account pays more? ({MONTH}) | {BRAND}",
-     "Marcus pays 3.50% APY this week and American Express pays 3.20%. Both are FDIC-insured with no monthly fees or minimum. How they compare, and higher-rate options.",
+     "Marcus pays 3.75% APY this week and American Express pays 3.35%. Both are FDIC-insured with no monthly fees or minimum. How they compare, and higher-rate options.",
      _amx_body, h1="Amex vs Marcus: which savings account pays more?", faqs=_amx_faqs)
 
 
@@ -3508,7 +3512,7 @@ _sx_body = (
     "<p>Rates are from each bank's own savings page.</p>"
     + (f"<p>Before boosts, the {_sx_pts:.2f}-point gap is about {_sx_d10} a year on $10,000 and about {_sx_d50} on $50,000, if rates hold.</p>" if _sx_hi else "<p>Before boosts, the gap is $0.</p>")
     + ("<h2>The SoFi boost</h2>"
-       f"<p>SoFi advertises up to {_sx_up_txt} APY for new members: its {_pp_r(_sx_s)} rate plus a {_sm_bp}% boost. To keep it, you need an eligible direct deposit or $5,000 in qualifying deposits every 31 days. Miss a month and you drop to SoFi's lower standard rate for that period. The boost lasts up to six months, so on $10,000 it's worth about {_sx_boost_gain} in total before you drop back to {_pp_r(_sx_s)}.</p>"
+       f"<p>SoFi offers new members a temporary APY boost on top of its base rate. To keep it, you need an eligible direct deposit or $5,000 in qualifying deposits every 31 days. Miss a month and you drop to SoFi's lower standard rate for that period. The boost lasts up to six months, so on $10,000 it's worth about {_sx_boost_gain} in total before you drop back to {_pp_r(_sx_s)}.</p>"
        if _sx_promo else "")
     + "<h2>Which one fits</h2>"
     "<ul>"
