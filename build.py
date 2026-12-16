@@ -2676,7 +2676,7 @@ _ally_tbl = (
     '<div class="tw"><table class="kv"><thead><tr>'
     "<th></th><th>Ally Online Savings</th><th>Marcus Online Savings</th>"
     "</tr></thead><tbody>"
-    "<tr><td>APY</td><td>3.20% (as of Nov 16, 2026)</td><td>3.75% (as of Nov 17, 2026)</td></tr>"
+    "<tr><td>APY</td><td>3.20% (as of Nov 16, 2026)</td><td>3.75% (as of Dec 15, 2026)</td></tr>"
     "<tr><td>Monthly fees</td><td>None</td><td>None</td></tr>"
     "<tr><td>Minimum deposit</td><td>No minimum stated on the rate page</td><td>No minimum deposit</td></tr>"
     "<tr><td>Insurance</td><td>FDIC</td><td>FDIC</td></tr>"
@@ -2692,7 +2692,7 @@ _ally_body = (
     + _ally_tbl
     + '<div class="prose">'
     "<p>Rates are from each bank's own savings page. Marcus notes that maximum balance limits apply.</p>"
-    "<p>On $10,000 for a year, the 0.30-point gap is about $30. On $50,000 it's about $150.</p>"
+    "<p>On $10,000 for a year, the 0.55-point gap is about $55. On $50,000 it's about $275.</p>"
     "<h2>Which one fits</h2>"
     "<ul>"
     "<li><b>You want the higher rate between the two:</b> Marcus, at 3.75% vs 3.20% this week.</li>"
@@ -2716,7 +2716,7 @@ page("/ally-vs-marcus-savings/",
 # ---- Capital One vs Ally savings (added 2026-11-18 daily build) ----
 _coa_faqs = [
     ("Is Capital One or Ally better for savings?",
-     "On rate, it's a tie this week at 3.20%. Pick Capital One if you want branches. Pick Ally if you want buckets and savings tools in one account."),
+     "On rate, Capital One pays more this week: 3.35% vs Ally's 3.20%. Pick Capital One if you want branches. Pick Ally if you want buckets and savings tools in one account."),
     ("Is Capital One 360 Performance Savings tiered?",
      "No. Capital One pays the same rate on the whole balance. Ally has balance tiers but pays the same APY in each one right now."),
     ("Do Capital One and Ally rates change?",
@@ -2728,7 +2728,7 @@ _coa_tbl = (
     '<div class="tw"><table class="kv"><thead><tr>'
     "<th></th><th>Capital One 360 Performance Savings</th><th>Ally Online Savings</th>"
     "</tr></thead><tbody>"
-    "<tr><td>APY</td><td>3.35% (effective Nov 17, 2026)</td><td>3.20% (as of Nov 16, 2026)</td></tr>"
+    "<tr><td>APY</td><td>3.35% (effective Dec 15, 2026)</td><td>3.20% (as of Nov 16, 2026)</td></tr>"
     "<tr><td>Monthly fees</td><td>$0</td><td>None</td></tr>"
     "<tr><td>Minimum balance</td><td>None</td><td>No minimum stated on the rate page</td></tr>"
     "<tr><td>Rate tiers</td><td>Same rate on the whole balance</td><td>Has balance tiers, but pays the same APY in all of them</td></tr>"
@@ -2738,14 +2738,14 @@ _coa_tbl = (
 )
 _coa_body = (
     '<div class="prose">'
-    '<p class="lead">Capital One 360 Performance Savings and Ally Online Savings pay the same rate this week: 3.20% APY. Both are FDIC-insured, both have no monthly fees, and both rates are variable. So the choice comes down to how you bank, not the rate.</p>'
+    '<p class="lead">Capital One pays 3.35% APY this week and Ally pays 3.20%, so Capital One is ahead by 0.15 points. Both are FDIC-insured, both have no monthly fees, and both rates are variable. So the choice comes down to how you bank, not the rate.</p>'
     "<p>Not financial advice.</p>"
     '<p class="upd">Updated Nov 18, 2026</p>'
     "<h2>This week's rates</h2></div>"
     + _coa_tbl
     + '<div class="prose">'
     "<p>Rates are from each bank's own savings page. Capital One's 3.35% is from Nov 17; confirm the current rate on its page.</p>"
-    "<p>On $10,000 for a year, the gap is $0. On $50,000 it's still $0.</p>"
+    "<p>The 0.15-point gap is about $15 a year on $10,000 and $75 on $50,000.</p>"
     "<h2>Which one fits</h2>"
     "<ul>"
     "<li><b>You want a branch or in-person help:</b> Capital One has branches and Caf\u00e9s. Ally is online only.</li>"
@@ -2763,7 +2763,7 @@ _coa_body = (
 )
 page("/capital-one-vs-ally-savings/",
      f"Capital One vs Ally savings: which one should you pick? ({MONTH}) | {BRAND}",
-     "Capital One 360 Performance Savings and Ally both pay 3.20% APY this week. Both are FDIC-insured with no monthly fees. How they differ, and higher-rate options.",
+     "Capital One 360 Performance Savings pays 3.35% APY this week and Ally pays 3.20%. Both are FDIC-insured with no monthly fees. How they differ, and higher-rate options.",
      _coa_body, h1="Capital One vs Ally savings: which one should you pick?", faqs=_coa_faqs)
 
 # ---- Amex vs Marcus savings (added 2026-11-18 daily build) ----
@@ -2781,7 +2781,7 @@ _amx_tbl = (
     '<div class="tw"><table class="kv"><thead><tr>'
     "<th></th><th>American Express High Yield Savings</th><th>Marcus Online Savings</th>"
     "</tr></thead><tbody>"
-    "<tr><td>APY</td><td>3.35% (as of Nov 17, 2026)</td><td>3.75% (as of Nov 18, 2026)</td></tr>"
+    "<tr><td>APY</td><td>3.35% (as of Dec 15, 2026)</td><td>3.75% (as of Nov 18, 2026)</td></tr>"
     "<tr><td>Monthly fees</td><td>None</td><td>None</td></tr>"
     "<tr><td>Minimum deposit</td><td>No minimum balance</td><td>No minimum deposit</td></tr>"
     "<tr><td>Insurance</td><td>FDIC</td><td>FDIC</td></tr>"
@@ -2797,7 +2797,7 @@ _amx_body = (
     + _amx_tbl
     + '<div class="prose">'
     "<p>Rates are from each bank's own savings page. Amex's 3.35% is from Nov 17; confirm the current rate on its page. Marcus notes that maximum balance limits apply.</p>"
-    "<p>On $10,000 for a year, the 0.30-point gap is about $30. On $50,000 it's about $150.</p>"
+    "<p>On $10,000 for a year, the 0.40-point gap is about $40. On $50,000 it's about $200.</p>"
     "<h2>Which one fits</h2>"
     "<ul>"
     "<li><b>You want the higher rate between the two:</b> Marcus, at 3.75% vs 3.35% this week.</li>"
