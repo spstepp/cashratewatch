@@ -899,7 +899,7 @@ CATS = [
  ("/money-market/", "money_market", "Money market fund yields", "Money market fund yields: VMFXX, SPAXX, SWVXX and more",
   "Money market funds hold short-term debt, such as Treasury bills, and pay a yield that tracks short-term interest rates. They are securities, not bank deposits: not FDIC-insured, though held at a brokerage they are covered by SIPC against broker failure. Yields shown are 7-day yields."),
  ("/treasury-bills/", "tbill", "Treasury bill rates (latest auctions)", "Latest US Treasury bill auction rates: 4, 8, 13, 17, 26 and 52 weeks",
-  "T-bills are short-term loans to the US government, sold at regular auctions (weekly for most terms). The rates below are each term's latest auction high investment rate (a bond-equivalent yield), from the Treasury's own FiscalData API. Interest is exempt from state and local income tax. You can buy at TreasuryDirect.gov or through most brokers."),
+  "T-bills are short-term loans to the US government, sold at regular auctions (weekly for most terms). The rates below are each term's latest auction high investment rate (a bond-equivalent yield), from TreasuryDirect auction results. Interest is exempt from state and local income tax. You can buy at TreasuryDirect.gov or through most brokers."),
  ("/broker-cash/", "broker_cash", "Broker cash and sweep rates", "Broker cash sweep rates: Robinhood, Wealthfront, Schwab, IBKR and more",
   "Uninvested cash in a brokerage account is usually swept to partner banks (FDIC) or held as a free credit balance (SIPC). Some brokers pay close to market rates; others pay almost nothing by default. Some top rates require a paid subscription."),
  ("/usdc-rewards/", "usdc", "USDC rewards rates on exchanges", "USDC rewards rates on Coinbase and other exchanges",
@@ -932,12 +932,74 @@ for path, cat, h1, title, intro in CATS:
                 + ". Treasury auctions the 52-week bill every four weeks, so this rate changes less often than the 4- to 26-week bills. "
                 "On the secondary market the yield moves daily; your broker's quote will differ a little. "
                 "Interest is exempt from state and local income tax."))
+        # Auction-rate FAQs (Tina, 2026-12-16): terms in ascending order, as in the handoff example.
+        _tb_order = ["4-week", "8-week", "13-week", "17-week", "26-week", "52-week"]
+        _tb_terms = [(t, next((r for r in rs if tbill_term(r) == t), None)) for t in _tb_order]
+        _tb_terms = [(t, r) for t, r in _tb_terms if r]
+        if _tb_terms:
+            _bits = []
+            for t, r in _tb_terms:
+                _a = auction_on(r)
+                _bits.append(f"{t} {r['rate_apy']}%" + (f" ({_a})" if _a else ""))
+            faqs.append(("What were the latest T-bill auction rates?",
+                "At the latest auctions: " + ", ".join(_bits) + ". "
+                "Each is the auction's high investment rate, a bond-equivalent yield. "
+                "Treasury sells the 4- to 26-week bills every week and the 52-week bill every four weeks."))
+        _y13 = next((r for r in rs if tbill_term(r) == "13-week"), None)
+        if _y13:
+            _a13 = auction_on(_y13)
+            faqs.append(("What is the 90-day T-bill rate?",
+                f"The 90-day T-bill is the 13-week bill. Its latest auction rate is {_y13['rate_apy']}%"
+                + (f", from the {_a13} auction" if _a13 else "")
+                + ". Treasury auctions it every week, so it changes more often than the 52-week bill. "
+                "Interest is exempt from state and local income tax."))
     if path == "/money-market/":
         faqs = [("What is a money market fund, and how is it different from a savings account?", intro)]
     elif path == "/broker-cash/":
-        faqs = [("What happens to uninvested cash in a brokerage account?", intro)]
+        # GSC query FAQs (Tina, 2026-12-19). Values come from the shown broker rows, with fallbacks if a row is absent.
+        _bc_schwab = get("Schwab brokerage uninvested cash (Bank Sweep)")
+        _bc_fdic = [r for r in rs if "FDIC" in (r.get("risk_label") or "")]
+        _bc_ibkr = get("Interactive Brokers (IBKR Pro) cash interest")
+        _bc_rh = get("Robinhood Gold High-Yield Cash")
+        _bc_mm = best("money_market")
+        faqs = []
+        _a1 = ("Brokerage cash is money sitting in your brokerage account that isn't invested in stocks, ETFs, or funds. "
+               "Most brokers automatically move that uninvested cash into a bank deposit sweep (FDIC-insured through partner banks) "
+               "or hold it as a free credit balance (SIPC-protected).")
+        if rs:
+            _a1 += f" Yields vary widely: {rs[0]['name']} pays {rs[0]['rate_apy']}% APY"
+            if _bc_schwab:
+                _a1 += f", while {_bc_schwab['name']} pays {_bc_schwab['rate_apy']}% APY as of {UPD_S}."
+            else:
+                _a1 += f" as of {UPD_S}."
+        faqs.append(("What is brokerage cash, and what happens to uninvested cash?", _a1))
+        _a2 = ("In an insured cash sweep (also called a bank deposit sweep), your broker spreads uninvested cash across a network of partner banks "
+               "so deposits stay within FDIC limits ($250,000 per depositor, per bank, per ownership category). "
+               "Sweep rates are variable and set by the broker, not the partner banks.")
+        if _bc_fdic:
+            _hi = _bc_fdic[0]
+            _lo = min(_bc_fdic, key=lambda r: r["rate"])
+            _a2 += (f" FDIC-insured broker sweeps run from {_lo['rate_apy']}% ({_lo['name']}) to {_hi['rate_apy']}% ({_hi['name']}), as of {UPD_S}.")
+        faqs.append(("How do insured cash sweep interest rates work?", _a2))
+        if _bc_ibkr and _bc_rh:
+            faqs.append(("How do IBKR cash sweep rates compare to Robinhood Gold?",
+                f"{_bc_ibkr['name']} pays {_bc_ibkr['rate_apy']}% (an annual rate, not APY) on USD balances above $10,000, with no monthly fee and SIPC coverage. "
+                f"{_bc_rh['name']} pays {_bc_rh['rate_apy']}% APY through FDIC-insured partner banks, starting at $0, but requires a $5/month Gold subscription (non-Gold cash earns 0%). "
+                f"Rates as of {UPD_S}; confirm current terms on each broker's site."))
+        _a4 = ("A bank deposit sweep moves idle cash into FDIC-insured partner bank accounts. "
+               "A money market sweep fund puts cash into a short-term debt mutual fund (covered by SIPC against broker failure, not FDIC). "
+               "Bank sweeps often pay less by default, while money market funds")
+        if _bc_mm:
+            _a4 += f" like {_bc_mm['name']} ({_bc_mm['rate_apy']}% 7-day yield as of {UPD_S})"
+        _a4 += " track short-term Treasury and repo rates more closely."
+        faqs.append(("What is the difference between a bank deposit sweep and a money market sweep fund?", _a4))
     extra_rel = ""
     page_desc = lead if path == "/treasury-bills/" else intro
+    if path == "/broker-cash/" and rs:
+        # Dated title and meta description (Tina, 2026-12-19).
+        page_title = f"Broker cash sweep rates (updated {UPD_S}): up to {rs[0]['rate_apy']}% APY | {BRAND}"
+        page_desc = (f"Brokerage cash and insured cash sweep rates at {len(rs)} brokers, updated {UPD_S}. Top rate {rs[0]['rate_apy']}% APY. "
+                     "FDIC vs SIPC coverage and subscription requirements noted.")
     if path == "/savings/" and rs:
         def _sv(r):
             _lk = RATE_LOCK.search(r["notes"] or "")
@@ -996,7 +1058,7 @@ for path, cat, h1, title, intro in CATS:
     elif path == "/treasury-bills/":
         extra_rel = ('<div class="prose"><p>Related: <a href="/t-bills-vs-money-market-funds/">T-bills vs money market funds</a>.</p></div>')
     elif path == "/broker-cash/":
-        extra_rel = ('<div class="prose"><p>Related: <a href="/schwab-bank-sweep-vs-swvxx/">Schwab bank sweep vs SWVXX</a> and <a href="/rate-changes/">what moved this week</a>.</p></div>')
+        extra_rel = ('<div class="prose"><p>Related: <a href="/best-broker-cash-rates/">best broker cash sweep rates</a>, <a href="/wealthfront-vs-betterment-vs-robinhood-cash/">Wealthfront vs Betterment vs Robinhood cash</a>, <a href="/interactive-brokers-vs-schwab-cash-interest/">Interactive Brokers vs Schwab cash interest</a>, <a href="/schwab-bank-sweep-vs-swvxx/">Schwab bank sweep vs SWVXX</a> and <a href="/rate-changes/">what moved this week</a>.</p></div>')
     _f5_ans, _f5_secs = "", ""
     if path == "/savings/":
         _f5_ans = f5_savings_answer(rs)
