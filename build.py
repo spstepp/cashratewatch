@@ -955,6 +955,22 @@ for path, cat, h1, title, intro in CATS:
                 "Interest is exempt from state and local income tax."))
     if path == "/money-market/":
         faqs = [("What is a money market fund, and how is it different from a savings account?", intro)]
+    elif path == "/usdc-rewards/" and rs:
+        # GSC query FAQs (Tina, 2026-12-21).
+        _u_top = rs[0]
+        faqs = [
+            ("What is the current USDC rewards rate (APR)?",
+             f"The top US-confirmed USDC rewards rate is {_u_top['rate_apy']}% on {_u_top['name']} (updated {UPD_S}), which requires Coinbase One ($4.99+/month). "
+             "Exchange rewards are not guaranteed interest or APY and can change at any time."),
+            ("Is a USD Coin (USDC) rewards account FDIC-insured?",
+             "No. USDC held on a crypto exchange is not FDIC-insured or SIPC-insured, and exchange rewards are not bank interest. "
+             "Confirm state eligibility and terms on the exchange before depositing."),
+            ("When does Coinbase One pay for itself on USDC rewards?",
+             f"At Coinbase One's $4.99/month entry tier ($59.88/year) and {_u_top['rate_apy']}% rewards, break-even before tax is roughly $1,535 in USDC. "
+             "Confirm current Coinbase One pricing and state eligibility on Coinbase's site."),
+            ("Does Kraken pay USDC rewards in the US?",
+             "Kraken advertises USDC rewards, but US eligibility is not confirmed, so only US-confirmed rates appear in the table."),
+        ]
     elif path == "/broker-cash/":
         # GSC query FAQs (Tina, 2026-12-19). Values come from the shown broker rows, with fallbacks if a row is absent.
         _bc_schwab = get("Schwab brokerage uninvested cash (Bank Sweep)")
@@ -995,6 +1011,11 @@ for path, cat, h1, title, intro in CATS:
         faqs.append(("What is the difference between a bank deposit sweep and a money market sweep fund?", _a4))
     extra_rel = ""
     page_desc = lead if path == "/treasury-bills/" else intro
+    if path == "/usdc-rewards/" and rs:
+        # Dated title and meta description (Tina, 2026-12-21).
+        page_title = f"USDC rewards rates (updated {UPD_S}): up to {rs[0]['rate_apy']}% | {BRAND}"
+        page_desc = (f"USDC rewards rates on US exchanges, updated {UPD_S}. Top confirmed rate {rs[0]['rate_apy']}% on {rs[0]['name']}. "
+                     "Not FDIC- or SIPC-insured; membership and state limits noted.")
     if path == "/broker-cash/" and rs:
         # Dated title and meta description (Tina, 2026-12-19).
         page_title = f"Broker cash sweep rates (updated {UPD_S}): up to {rs[0]['rate_apy']}% APY | {BRAND}"
@@ -1057,6 +1078,8 @@ for path, cat, h1, title, intro in CATS:
         extra_rel = ('<div class="prose"><p>Related: <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a> and the <a href="/best-money-market-funds/">Vanguard vs Schwab vs Fidelity hub</a>.</p></div>')
     elif path == "/treasury-bills/":
         extra_rel = ('<div class="prose"><p>Related: <a href="/t-bills-vs-money-market-funds/">T-bills vs money market funds</a>.</p></div>')
+    elif path == "/usdc-rewards/":
+        extra_rel = ('<div class="prose"><p>Related: <a href="/usdc-vs-high-yield-savings/">USDC vs high-yield savings</a>, <a href="/coinbase-vs-kraken-usdc-rewards/">Coinbase vs Kraken USDC rewards</a>, <a href="/savings/">high-yield savings rates</a> and <a href="/best-money-market-funds/">best money market funds</a>.</p></div>')
     elif path == "/broker-cash/":
         extra_rel = ('<div class="prose"><p>Related: <a href="/best-broker-cash-rates/">best broker cash sweep rates</a>, <a href="/wealthfront-vs-betterment-vs-robinhood-cash/">Wealthfront vs Betterment vs Robinhood cash</a>, <a href="/interactive-brokers-vs-schwab-cash-interest/">Interactive Brokers vs Schwab cash interest</a>, <a href="/schwab-bank-sweep-vs-swvxx/">Schwab bank sweep vs SWVXX</a> and <a href="/rate-changes/">what moved this week</a>.</p></div>')
     _f5_ans, _f5_secs = "", ""
@@ -1362,6 +1385,19 @@ if HY and MM:
          _hm_ahead + " The top savings rates often come with promotions or balance tiers; see the notes in the table."),
         ("Is a money market fund FDIC-insured?", "No. " + _hm_fund_sec + " " + _hm_sipc_key),
     ]
+    # GSC query FAQs appended (Tina, 2026-12-21). VMFXX from SHOWN; if absent, the yield clause is omitted.
+    _hm_vmfxx = get("Vanguard Federal Money Market (VMFXX)")
+    _hm_v = (f"Vanguard's VMFXX pays a {_hm_vmfxx['rate_apy']}% 7-day yield (updated {UPD_S}) with a 0.11% expense ratio and $3,000 minimum, "
+             if _hm_vmfxx else "Vanguard's VMFXX has a 0.11% expense ratio and $3,000 minimum and is ")
+    _hm_faqs += [
+        ("VMFXX vs a high-yield savings account: which is better?",
+         _hm_v + "covered by SIPC custody rather than FDIC insurance. "
+         f"Top listed high-yield savings accounts pay up to {hy_top['rate_apy']}% APY ({ff(hy_med)} median) with FDIC insurance up to $250,000 per depositor, per bank. "
+         "Pick savings for FDIC protection and $0 minimums, or VMFXX if you already keep $3,000+ at Vanguard and want a rate without promo expirations."),
+        ("What is the difference between a money market account and a money market fund?",
+         "A money market account is an FDIC-insured bank deposit, similar to savings with checks or a debit card. "
+         "A money market fund is a brokerage mutual fund covered by SIPC against broker failure, not FDIC insurance."),
+    ]
     body = f"""{upd(len(rows))}<div class="prose">
 <p class="lead">A high-yield savings account is a bank deposit. A money market fund is an investment you buy at a brokerage. Both pay close to short-term interest rates.</p>
 <h2>This week's numbers</h2></div>
@@ -1385,7 +1421,8 @@ if HY and MM:
 <li>If you want FDIC insurance and no brokerage account, a high-yield savings account is simpler.</li>
 <li>If your cash already sits at a brokerage, a money market fund avoids moving it, and often beats the broker's default cash rate. See <a href="/best-broker-cash-rates/">broker cash rates</a>.</li>
 <li>For money you won't need for a set period, <a href="/t-bills-vs-high-yield-savings/">T-bills</a> are another option.</li></ul>
-<p>See all <a href="/savings/">savings rates</a> and <a href="/best-money-market-funds/">money market fund yields</a>. Won't need the money for a while? Compare <a href="/cd-vs-high-yield-savings/">a CD vs high-yield savings</a> and <a href="/cd-vs-money-market-fund/">a CD vs a money market fund</a>. Picking between two online banks? See <a href="/sofi-vs-ally-savings/">SoFi vs Ally savings</a>.</p></div>
+<p>See all <a href="/savings/">savings rates</a> and <a href="/best-money-market-funds/">money market fund yields</a>. Won't need the money for a while? Compare <a href="/cd-vs-high-yield-savings/">a CD vs high-yield savings</a> and <a href="/cd-vs-money-market-fund/">a CD vs a money market fund</a>. Picking between two online banks? See <a href="/sofi-vs-ally-savings/">SoFi vs Ally savings</a>.</p>
+<p>Related: <a href="/vanguard-cash-plus-vs-vmfxx/">Vanguard Cash Plus vs VMFXX</a> and <a href="/t-bills-vs-money-market-funds/">T-bills vs money market funds</a>.</p></div>
 {faq_block(_hm_faqs)}{related("/high-yield-savings-vs-money-market-fund/")}{RISK_EXPLAINER}{NEWSLETTER}"""
     _hm_plain = re.sub(r"<[^>]+>", "", body.replace(faq_block(_hm_faqs), "") + RISK_EXPLAINER)
     assert _hm_lead in _hm_plain and _hm_fund_sec in _hm_plain and _hm_sipc_key in _hm_plain, "HYSA vs MMF FAQ wording drifted from the page text"
@@ -1830,6 +1867,29 @@ if TB and MM:
         ("What is a Treasury money market fund, and how is it different from buying T-bills?",
          "It's a mutual fund that invests mainly in Treasury bills and other US Treasury debt, such as VUSXX, FZFXX or SNSXX. Its yield changes daily and you can usually sell on any business day. A T-bill locks the auction rate until it matures, and its interest is exempt from state and local income tax. Part or all of a Treasury fund's income may also be state-tax exempt, depending on the fund and your state."),
     ]
+    # GSC query FAQs appended (Tina, 2026-12-21), with safe fallbacks if a live row is absent.
+    _tm_vusxx = next((r for r in MM if ticker(r["name"]) == "VUSXX"), None)
+    _tm_spaxx = next((r for r in MM if ticker(r["name"]) == "SPAXX"), None)
+    if _tm_vusxx and tb4 and tb13:
+        _tm_a5 = (f"Vanguard's VUSXX pays a {_tm_vusxx['rate_apy']}% 7-day yield after its 0.07% expense ratio ($3,000 minimum), "
+                  f"while recent 4-week and 13-week T-bill auctions cleared at {tb4['rate_apy']}% and {tb13['rate_apy']}% with $0 fee at TreasuryDirect ($100 minimum; updated {UPD_S}). ")
+    elif _tm_vusxx:
+        _tm_a5 = f"Vanguard's VUSXX pays a {_tm_vusxx['rate_apy']}% 7-day yield after its 0.07% expense ratio ($3,000 minimum). "
+    else:
+        _tm_a5 = "Vanguard's VUSXX is a Treasury money market fund with a 0.07% expense ratio ($3,000 minimum). "
+    tbmm_faqs.append(("VUSXX vs T-bills: which pays more after fees?",
+        _tm_a5 + "Both are state-tax-exempt on Treasury income; T-bills lock your rate to maturity, while VUSXX lets you withdraw any trading day."))
+    if TB:
+        _tm_lo, _tm_hi = min(TB, key=lambda r: r["rate"]), max(TB, key=lambda r: r["rate"])
+        _tm_cmp = f", compared with {_tm_lo['rate_apy']}% to {_tm_hi['rate_apy']}% on listed T-bill auctions"
+    else:
+        _tm_cmp = ""
+    if _tm_spaxx:
+        _tm_a6 = f"Fidelity's SPAXX pays a {_tm_spaxx['rate_apy']}% 7-day yield after its 0.42% expense ratio (updated {UPD_S}){_tm_cmp}. "
+    else:
+        _tm_a6 = ("Fidelity's SPAXX has a 0.42% expense ratio" + _tm_cmp.replace(", compared with", ", compared with") + ". ") if _tm_cmp else "Fidelity's SPAXX has a 0.42% expense ratio. "
+    tbmm_faqs.append(("SPAXX vs T-bills: how do they differ on yield and state tax?",
+        _tm_a6 + "T-bill interest is 100% exempt from state and local income tax in every state; SPAXX had 50.90% US-government income in 2025 and missed the California, Connecticut, and New York 50% threshold."))
     short_cmp = ""
     if tb4 and lead_mm:
         if tb4["rate"] < lead_mm["rate"]:
@@ -1897,6 +1957,7 @@ if TB and MM:
 <li>If your cash already sits at Fidelity, Schwab or Vanguard, buying that broker's fund avoids a transfer. Buying a T-bill there is also possible; TreasuryDirect is not the only way.</li>
 </ul>
 <p>See all <a href="/treasury-bills/">T-bill auction rates</a> and <a href="/money-market/">money market fund yields</a>. Related comparisons: <a href="/t-bills-vs-high-yield-savings/">T-bills vs high-yield savings</a> and <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings vs money market funds</a>. Comparing a T-bill ETF with a fund? See <a href="/sgov-vs-money-market-funds/">SGOV vs money market funds</a>.</p>
+<p>Related: <a href="/state-tax-free-money-market-funds/">state-tax-free money market funds</a>, <a href="/cds-vs-t-bills/">CDs vs T-bills</a> and <a href="/vusxx-vs-vmfxx/">VUSXX vs VMFXX</a>.</p>
 </div>
 {faq_block(tbmm_faqs)}{related("/t-bills-vs-money-market-funds/")}{RISK_EXPLAINER}{NEWSLETTER}'''
     page("/t-bills-vs-money-market-funds/",
@@ -2300,10 +2361,38 @@ _fdlxx_body = (
     '</div>'
     + related("/fdlxx-vs-spaxx/") + RISK_EXPLAINER + NEWSLETTER
 )
+# GSC query FAQs (Tina, 2026-12-21). Live VUSXX yield from SHOWN; if absent, the live yield figure is omitted.
+_fx_vusxx = get("Vanguard Treasury Money Market (VUSXX)")
+_fx_v = (f"Vanguard fund with a 0.07% expense ratio, $3,000 minimum, and {_fx_vusxx['rate_apy']}% 7-day yield (updated {UPD_S})"
+         if _fx_vusxx else "Vanguard fund with a 0.07% expense ratio and $3,000 minimum")
+_fdlxx_faqs = [
+    ("How does FDLXX compare to VUSXX?",
+     "Both are Treasury-only money market funds that passed the 2025 California, Connecticut, and New York 50% US-government asset test (FDLXX 98.67%, VUSXX 100%). "
+     "FDLXX is a Fidelity fund with a 0.42% expense ratio, $0 minimum, and 3.77% 7-day yield (as of Dec 13, 2026). "
+     f"VUSXX is a {_fx_v}. "
+     "Vanguard's lower fee usually gives VUSXX a higher yield, while FDLXX fits inside a Fidelity account with no $3,000 minimum."),
+    ("Is FDLXX exempt from state income tax?",
+     "Most of FDLXX's 2025 dividends (98.67%) came from US government securities, and it met the 50% quarterly asset test for California, Connecticut, and New York. Federal income tax still applies."),
+    ("Is SPAXX exempt from state income tax?",
+     "Only 50.90% of SPAXX's 2025 income came from US government securities, and Fidelity reported that SPAXX did not meet the 50% quarterly asset test for California, Connecticut, and New York. "
+     "In those three states, all of SPAXX's 2025 dividends are state-taxable."),
+    ("Can FDLXX be a Fidelity core position?",
+     "No. SPAXX is Fidelity's default core position for most brokerage accounts. You buy FDLXX manually as a secondary money market fund; confirm current auto-liquidation rules on Fidelity's site."),
+]
+_fdlxx_body = _fdlxx_body.replace(
+    '<li><a href="/t-bills-vs-money-market-funds/">T-bills vs money market funds</a></li>'
+    '</ul>',
+    '<li><a href="/t-bills-vs-money-market-funds/">T-bills vs money market funds</a></li>'
+    '<li><a href="/spaxx-vs-fzfxx/">SPAXX vs FZFXX</a></li>'
+    '<li><a href="/vusxx-vs-vmfxx/">VUSXX vs VMFXX</a></li>'
+    '</ul>', 1)
+assert _fdlxx_body.count('<li><a href="/spaxx-vs-fzfxx/">SPAXX vs FZFXX</a></li>') == 1
+_fdlxx_body = _fdlxx_body.replace(faq_placeholder := (related("/fdlxx-vs-spaxx/") + RISK_EXPLAINER),
+                                  faq_block(_fdlxx_faqs) + related("/fdlxx-vs-spaxx/") + RISK_EXPLAINER, 1)
 page("/fdlxx-vs-spaxx/",
      f"FDLXX vs SPAXX: which Fidelity money market fund keeps more after state tax? ({MONTH}) | {BRAND}",
      "FDLXX and SPAXX charge the same fee, but FDLXX keeps more after state tax this week, especially in California, Connecticut and New York.",
-     _fdlxx_body, h1="FDLXX vs SPAXX: which Fidelity money market fund keeps more after state tax?")
+     _fdlxx_body, h1="FDLXX vs SPAXX: which Fidelity money market fund keeps more after state tax?", faqs=_fdlxx_faqs)
 
 _sgov_tbl = kv_table(
     ["", "Yield", "Measure (as of)", "Price", "Risk label"],
