@@ -1327,6 +1327,14 @@ if MM:
                   "The 7-day SEC yield is a standardized measure of a money market fund's income. It takes the fund's income over the last seven days, subtracts fund expenses, and annualizes the result. "
                   "It is not a guaranteed rate and it changes as the fund's holdings and short-term interest rates change.")]
     mm_faqs = (mm_faqs or []) + _mm_faqs2
+    # GSC query FAQs (Tina, 2026-12-22): live SHOWN lookups; a FAQ is left out if one of its fund rows is absent.
+    _bm = {t: next((r for r in MM if ticker(r["name"]) == t), None) for t in ("FZFXX", "SPAXX", "SWVXX", "SNSXX", "SNOXX", "SNVXX")}
+    if _bm["FZFXX"] and _bm["SPAXX"]:
+        mm_faqs.append(("Which Fidelity money market fund pays the highest yield?",
+                        f"Among the Fidelity funds tracked here, FZFXX yields {_bm['FZFXX']['rate_apy']}% and SPAXX yields {_bm['SPAXX']['rate_apy']}% as of {UPD_S}, both with $0 minimums. For high-tax states, Fidelity also offers FDLXX, a Treasury-only fund."))
+    if all(_bm[t] for t in ("SWVXX", "SNSXX", "SNOXX", "SNVXX")):
+        mm_faqs.append(("What are Charles Schwab's current money market rates?",
+                        f"As of {UPD_S}, Schwab's $0-minimum Investor Shares pay {_bm['SWVXX']['rate_apy']}% on SWVXX, {_bm['SNSXX']['rate_apy']}% on SNSXX, {_bm['SNOXX']['rate_apy']}% on SNOXX, and {_bm['SNVXX']['rate_apy']}% on SNVXX."))
     body = f"""{upd(len(MM))}{f5_mm_answer(MM)}<div class="prose">
 <p class="lead">The money market funds we track from Vanguard, Schwab and Fidelity, ranked by 7-day yield. Yields come from each fund company's own pages and are updated weekly.</p>
 <h2>Highest yield at each fund company</h2></div>
@@ -1343,10 +1351,10 @@ if MM:
 <li><b>Where you hold it.</b> Each company's funds are easiest to buy at its own brokerage. Buying another company's fund may cost a transaction fee or may not be possible.</li>
 <li><b>State tax.</b> Part or all of the income from government and Treasury funds may be exempt from state income tax. The rules differ by state, so check the fund's annual tax information.</li>
 <li><b>Risk.</b> Money market funds are not FDIC-insured. They aim to keep a $1 share price, which is not guaranteed. At a brokerage, SIPC covers missing assets if the broker fails, not a drop in the fund's value.</li></ul>
-<p>Compare with <a href="/money-market/">all money market fund yields</a>, with <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings</a>, with <a href="/t-bills-vs-money-market-funds/">T-bills vs money market funds</a>, and with <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a>. For a rate you can lock, see <a href="/cd-vs-money-market-fund/">CD vs money market fund</a>, <a href="/cd-rates/">CD rates</a> and <a href="/cds-vs-t-bills/">CDs vs T-bills</a>.</p></div>
+<p>Compare with <a href="/money-market/">all money market fund yields</a>, with <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings</a>, with <a href="/t-bills-vs-money-market-funds/">T-bills vs money market funds</a>, and with <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a>, <a href="/schwab-money-market-funds/">Schwab money market funds</a>, <a href="/fdlxx-vs-spaxx/">FDLXX vs SPAXX</a>, and <a href="/spaxx-vs-fzfxx/">SPAXX vs FZFXX</a>. For a rate you can lock, see <a href="/cd-vs-money-market-fund/">CD vs money market fund</a>, <a href="/cd-rates/">CD rates</a> and <a href="/cds-vs-t-bills/">CDs vs T-bills</a>.</p></div>
 {f5_mm_sections(MM, fams)}{faq_block(mm_faqs)}{related("/best-money-market-funds/")}{RISK_EXPLAINER}{NEWSLETTER}"""
-    page("/best-money-market-funds/", f"Best money market fund yields: Vanguard vs Schwab vs Fidelity ({MONTH}) | {BRAND}",
-         f"This week's 7-day yields for Vanguard, Schwab and Fidelity money market funds such as {', '.join(ticker(r['name']) for r in MM[:4])}, with minimums and fund types.",
+    page("/best-money-market-funds/", f"Best money market fund yields (updated {UPD_S}) | {BRAND}",
+         f"7-day yields as of {UPD_S} for Vanguard, Schwab and Fidelity money market funds ({', '.join(ticker(r['name']) for r in MM[:4])}), with minimums and fees.",
          body, h1="Best money market fund yields: Vanguard vs Schwab vs Fidelity", faqs=mm_faqs)
 
 # 2) T-bills vs high-yield savings
@@ -2233,52 +2241,67 @@ else:
 
 # Schwab bank sweep vs SWVXX — figures from the staged draft (schwab.com/cash-investments, read 11/13).
 # Not auto-updated from rates.json; the comparison copy is specific to this week's write-up.
+# F3 live-rate fix (Tina, 2026-12-22): live SHOWN lookups; a row or sentence whose rate is absent is left out (no November fallbacks).
+def _sb_lookup(name):
+    return next((r for r in SHOWN if r["name"] == name), None)
+_sb = {
+    "swvxx": _sb_lookup("Schwab Prime Advantage Money Fund (SWVXX)"),
+    "snsxx": _sb_lookup("Schwab U.S. Treasury Money Fund (SNSXX)"),
+    "snoxx": _sb_lookup("Schwab Treasury Obligations Money Fund (SNOXX)"),
+    "snvxx": _sb_lookup("Schwab Government Money Fund (SNVXX)"),
+    "ip": _sb_lookup("Schwab Intelligent Portfolios sweep"),
+    "sweep": _sb_lookup("Schwab brokerage uninvested cash (Bank Sweep)"),
+}
+_sb_swvxx, _sb_sweep, _sb_ip = _sb["swvxx"], _sb["sweep"], _sb["ip"]
 _schwab_tbl = kv_table(
     ["Where the cash sits", "Rate", "Type", "Protection"],
-    [
-        ["Schwab Prime Advantage Money Fund (SWVXX)", "<b>3.76%</b> 7-day yield (with fee waivers)", "Prime money fund", "SIPC"],
-        ["Schwab U.S. Treasury Money Fund (SNSXX)", "<b>3.69%</b> 7-day yield", "Treasury money fund", "SIPC"],
-        ["Schwab Treasury Obligations Money Fund (SNOXX)", "<b>3.63%</b> 7-day yield", "Treasury money fund", "SIPC"],
-        ["Schwab Government Money Fund (SNVXX)", "<b>3.62%</b> 7-day yield", "Government money fund", "SIPC"],
-        ["Schwab Intelligent Portfolios sweep (robo accounts only)", "<b>3.51%</b> APY", "Bank sweep", "FDIC"],
-        ["Schwab brokerage uninvested cash (Bank Sweep)", "<b>0.01%</b> APY", "Bank sweep (default)", "FDIC"],
-    ],
+    [row for row, key in [
+        (["Schwab Prime Advantage Money Fund (SWVXX)", f"<b>{_sb['swvxx']['rate_apy']}%</b> 7-day yield (with fee waivers)" if _sb["swvxx"] else "", "Prime money fund", "SIPC"], "swvxx"),
+        (["Schwab U.S. Treasury Money Fund (SNSXX)", f"<b>{_sb['snsxx']['rate_apy']}%</b> 7-day yield" if _sb["snsxx"] else "", "Treasury money fund", "SIPC"], "snsxx"),
+        (["Schwab Treasury Obligations Money Fund (SNOXX)", f"<b>{_sb['snoxx']['rate_apy']}%</b> 7-day yield" if _sb["snoxx"] else "", "Treasury money fund", "SIPC"], "snoxx"),
+        (["Schwab Government Money Fund (SNVXX)", f"<b>{_sb['snvxx']['rate_apy']}%</b> 7-day yield" if _sb["snvxx"] else "", "Government money fund", "SIPC"], "snvxx"),
+        (["Schwab Intelligent Portfolios sweep (robo accounts only)", f"<b>{_sb['ip']['rate_apy']}%</b> APY" if _sb["ip"] else "", "Bank sweep", "FDIC"], "ip"),
+        (["Schwab brokerage uninvested cash (Bank Sweep)", f"<b>{_sb['sweep']['rate_apy']}%</b> APY" if _sb["sweep"] else "", "Bank sweep (default)", "FDIC"], "sweep"),
+    ] if _sb[key]],
 )
-_schwab_faqs = [
+_schwab_faqs = ([
     ("What is the Schwab sweep rate this week?",
-     "0.01% APY on uninvested brokerage cash (our Nov 17, 2026 check)."),
+     f"{_sb_sweep['rate_apy']}% APY on uninvested brokerage cash as of {UPD_S}."),
+] if _sb_sweep else []) + ([
     ("Is SWVXX better than the Schwab bank sweep?",
-     "It yields far more (3.76% vs 0.01% this week), but it is a money fund you have to buy, protected by SIPC rather than FDIC, and sales settle the next business day."),
+     f"SWVXX yields far more ({_sb_swvxx['rate_apy']}% vs {_sb_sweep['rate_apy']}% as of {UPD_S}), but it is a money fund you have to buy, covered by SIPC rather than FDIC, and sales settle the next business day."),
+] if _sb_swvxx and _sb_sweep else []) + [
     ("Does Schwab pay interest on uninvested cash?",
      "Yes, but at the sweep rate. Schwab itself suggests a money fund such as SWVXX for cash you don't plan to spend soon."),
 ]
 _schwab_body = (
     '<div class="prose">'
-    '<p class="lead">If you hold cash in a Schwab brokerage account and haven\'t bought anything with it, it sits in Schwab\'s Bank Sweep. This week that pays <b>0.01% APY</b>. Schwab\'s own money funds pay far more, but only if you buy one.</p>'
-    '<p>Rates change. Confirm yields, minimums and fund documents with Schwab before you move money. Not financial advice.</p>'
-    '<p class="upd">Updated Nov 17, 2026</p>'
-    '<h2>This week at Schwab</h2></div>'
+    + '<p class="lead">If you hold cash in a Schwab brokerage account and haven\'t bought anything with it, it sits in Schwab\'s Bank Sweep.' + (f" This week that pays <b>{_sb_sweep['rate_apy']}% APY</b>." if _sb_sweep else "") + ' Schwab\'s own money funds pay far more, but only if you buy one.</p>'
+    + '<p>Rates change. Confirm yields, minimums and fund documents with Schwab before you move money. Not financial advice.</p>'
+    + f'<p class="upd">Updated {UPD_S}</p>'
+    + '<h2>This week at Schwab</h2></div>'
     + _schwab_tbl
     + '<div class="prose">'
-    '<p>Fund yields are 7-day yields as of Nov 16, 2026, from Schwab\'s money funds list. Sweep rates from Schwab\'s cash and sweep-rate pages. Money funds are covered by SIPC for custody at the broker, not by the FDIC, and can lose value.</p>'
-    '<p>On $10,000 for a year at this week\'s rates (if they held, which they won\'t exactly): Bank Sweep ≈ $1, SWVXX ≈ $376. That is about $375 a year per $10,000 for one trade.</p>'
-    '<h2>Why the default pays so little</h2>'
-    '<p>The Bank Sweep is where cash lands when you sell or deposit. Schwab says uninvested cash earns the same yield whether it is in the Bank Sweep or the Schwab One Interest feature, so switching between those two doesn\'t help. The higher rate comes from buying a money fund. (The 3.51% Intelligent Portfolios sweep applies only to Schwab\'s robo accounts, not a regular brokerage account.)</p>'
-    '<h2>How the switch works</h2>'
-    '<ul>'
-    '<li><b>Buy it like a fund.</b> Schwab says SWVXX can be bought in a single trade with no minimum and no transaction fee (its systems require at least $1 per trade).</li>'
-    '<li><b>Getting cash back.</b> Schwab lists next-business-day access when you sell. Cash in the Bank Sweep is available right away, so keep what you need for trades or bills there.</li>'
-    '<li><b>It doesn\'t happen automatically.</b> New deposits and sale proceeds go back to the sweep. Buy again after each one.</li>'
-    '</ul>'
-    '<h2>SWVXX or a Treasury fund?</h2>'
-    '<p>SWVXX pays the most of the four this week, but it is a prime fund, which can hold short-term corporate and bank debt. SNSXX and SNOXX hold Treasury securities and pay a little less (3.69% and 3.63%). Interest from Treasury holdings may be partly exempt from state income tax, depending on your state; check the fund\'s tax information.</p>'
-    '<p>See <a href="/best-broker-cash-rates/">broker cash rates at every major broker</a>, <a href="/best-money-market-funds/">Vanguard vs Schwab vs Fidelity money funds</a>, and <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a>.</p>'
-    '</div>'
+    + f'<p>Fund yields are 7-day yields as of {UPD_S}, from Schwab\'s money funds list. Sweep rates come from Schwab\'s cash and sweep-rate pages. Money funds are covered by SIPC for custody at the broker, not by the FDIC, and can lose value.</p>'
+    + ((lambda _a, _b: f'<p>On $10,000 for a year at this week\'s rates (if they held, which they won\'t exactly): Bank Sweep ≈ ${_b:,}, SWVXX ≈ ${_a:,}. That is about ${_a - _b:,} a year per $10,000 for one trade.</p>')(round(_sb_swvxx["rate"] * 100), round(_sb_sweep["rate"] * 100)) if _sb_swvxx and _sb_sweep else "")
+    + '<h2>Why the default pays so little</h2>'
+    + '<p>The Bank Sweep is where cash lands when you sell or deposit. Schwab says uninvested cash earns the same yield whether it is in the Bank Sweep or the Schwab One Interest feature, so switching between those two doesn\'t help. The higher rate comes from buying a money fund.' + (f" (The {_sb_ip['rate_apy']}% Intelligent Portfolios sweep applies only to Schwab\'s robo accounts, not a regular brokerage account.)" if _sb_ip else "") + '</p>'
+    + '<h2>How the switch works</h2>'
+    + '<ul>'
+    + '<li><b>Buy it like a fund.</b> Schwab says SWVXX can be bought in a single trade with no minimum and no transaction fee (its systems require at least $1 per trade).</li>'
+    + '<li><b>Getting cash back.</b> Schwab lists next-business-day access when you sell. Cash in the Bank Sweep is available right away, so keep what you need for trades or bills there.</li>'
+    + '<li><b>It doesn\'t happen automatically.</b> New deposits and sale proceeds go back to the sweep. Buy again after each one.</li>'
+    + '</ul>'
+    + '<h2>SWVXX or a Treasury fund?</h2>'
+    + '<p>SWVXX pays the most of the four this week, but it is a prime fund, which can hold short-term corporate and bank debt. SNSXX and SNOXX hold Treasury securities and pay a little less' + (f" ({_sb['snsxx']['rate_apy']}% and {_sb['snoxx']['rate_apy']}%)" if _sb["snsxx"] and _sb["snoxx"] else "") + '. Interest from Treasury holdings may be partly exempt from state income tax, depending on your state; check the fund\'s tax information.</p>'
+    + '<p>See <a href="/best-broker-cash-rates/">broker cash rates at every major broker</a>, <a href="/best-money-market-funds/">Vanguard vs Schwab vs Fidelity money funds</a>, and <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a>.</p>'
+    + '</div>'
     + faq_block(_schwab_faqs) + related("/schwab-bank-sweep-vs-swvxx/") + RISK_EXPLAINER + NEWSLETTER
 )
 page("/schwab-bank-sweep-vs-swvxx/",
-     f"Schwab bank sweep vs SWVXX: what your uninvested cash earns ({MONTH}) | {BRAND}",
-     "Schwab's default bank sweep pays 0.01% APY this week; SWVXX and Schwab's other money funds pay far more if you buy one. How the switch works and the trade-offs.",
+     (f"Schwab bank sweep vs SWVXX (updated {UPD_S}) | {BRAND}"),
+     (f"Schwab's default bank sweep pays {_sb_sweep['rate_apy']}% APY vs {_sb_swvxx['rate_apy']}% on SWVXX as of {UPD_S}. How the switch works and the trade-offs."
+      if _sb_sweep and _sb_swvxx else "Schwab's default bank sweep pays far less than SWVXX and Schwab's other money funds, which pay more if you buy one. How the switch works and the trade-offs."),
      _schwab_body, h1="Schwab bank sweep vs SWVXX: what your uninvested cash earns", faqs=_schwab_faqs)
 
 
@@ -2541,9 +2564,9 @@ page("/sgov-vs-money-market-funds/",
 # 8) SGOV vs BIL vs USFR — issuer-sourced SEC yields (not in the weekly CSV).
 _sgov_bil_faqs = [
     ("Is SGOV or BIL better?",
-     "This week they pay almost the same (3.86% vs 3.87% 30-day SEC yield). SGOV costs less (0.09% vs 0.1352% gross), holds bills under one month that BIL skips, and is much larger."),
+     "SGOV yields slightly more than BIL (4.01% as of Dec 18, 2026 vs 3.99% as of Dec 21, 2026), costs less (0.09% vs 0.1352% gross), holds bills under one month that BIL skips, and is larger."),
     ("Why does USFR yield more than SGOV?",
-     "USFR holds floating-rate Treasury notes whose coupon resets weekly at the 13-week bill rate plus a small spread. That spread is part of why its SEC yield (4.01%) is a little higher this week."),
+     "USFR holds floating-rate Treasury notes whose coupon resets weekly at the 13-week bill rate plus a small spread. That spread is part of why its 30-day SEC yield (4.15% as of Dec 21, 2026) sits above SGOV (4.01% as of Dec 18, 2026)."),
     ("Can these ETFs lose money?",
      "Prices move slightly day to day, mostly around each monthly payout. With very short or floating-rate Treasuries, those moves are small, but they are not insured or guaranteed like a bank deposit."),
 ]
@@ -2551,20 +2574,20 @@ _sgov_bil_tbl = (
     '<div class="tw"><table class="kv"><thead><tr>'
     "<th>ETF</th><th>What it holds</th><th>30-day SEC yield</th><th>Expense ratio</th><th>As of</th>"
     "</tr></thead><tbody>"
-    "<tr><td>USFR (WisdomTree Floating Rate Treasury)</td><td>2-year floating-rate Treasury notes, coupon resets weekly</td><td>4.01%</td><td>0.15%</td><td>11/13/2026</td></tr>"
-    "<tr><td>BIL (SPDR Bloomberg 1-3 Month T-Bill)</td><td>T-bills maturing in 1-3 months</td><td>3.87%</td><td>0.1352% (gross)</td><td>11/13/2026</td></tr>"
-    "<tr><td>SGOV (iShares 0-3 Month Treasury Bond)</td><td>T-bills maturing in 0-3 months</td><td>3.86%</td><td>0.09%</td><td>11/12/2026</td></tr>"
+    "<tr><td>USFR (WisdomTree Floating Rate Treasury)</td><td>2-year floating-rate Treasury notes, coupon resets weekly</td><td>4.15%</td><td>0.15%</td><td>12/21/2026</td></tr>"
+    "<tr><td>SGOV (iShares 0-3 Month Treasury Bond)</td><td>T-bills maturing in 0-3 months</td><td>4.01%</td><td>0.09%</td><td>12/18/2026</td></tr>"
+    "<tr><td>BIL (SPDR Bloomberg 1-3 Month T-Bill)</td><td>T-bills maturing in 1-3 months</td><td>3.99%</td><td>0.1352% (gross)</td><td>12/21/2026</td></tr>"
     "</tbody></table></div>"
 )
 _sgov_bil_body = (
     '<div class="prose">'
     '<p class="lead">SGOV, BIL and USFR are the three ETFs people use most to park cash in a brokerage account in Treasuries. All three hold US government debt and pay monthly. They differ in what they hold, what they cost, and how fast their yield follows Fed moves.</p>'
     "<p>Not tax or financial advice.</p>"
-    '<p class="upd">Updated Nov 16, 2026</p>'
+    '<p class="upd">Updated Dec 22, 2026</p>'
     "<h2>This week's numbers</h2></div>"
     + _sgov_bil_tbl
     + '<div class="prose">'
-    "<p>Yields are from each issuer's fund page. SEC yields are already net of fees, so you can compare them directly. They move every day. The figures are issuer yields as of Nov 16, 2026 (SGOV's 3.86% 30-day SEC yield as of Nov 12 matches the live <a href=\"/sgov-vs-money-market-funds/\">SGOV vs money market funds</a> page).</p>"
+    "<p>Yields are from each issuer's fund page. SEC yields are already net of fees, so you can compare them directly. They move every day. The figures are issuer 30-day SEC yields: USFR and BIL as of Dec 21, 2026, and SGOV as of Dec 18, 2026 (SGOV's 4.01% yield matches the live <a href=\"/sgov-vs-money-market-funds/\">SGOV vs money market funds</a> page).</p>"
     "<h2>In one line each</h2>"
     "<ul>"
     "<li><b>SGOV:</b> cheapest of the three and the biggest by assets. The default pick for most people parking cash.</li>"
@@ -2574,20 +2597,20 @@ _sgov_bil_body = (
     "<h2>Which one fits</h2>"
     "<ul>"
     "<li><b>You want the lowest cost and plain T-bills:</b> SGOV.</li>"
-    "<li><b>Your broker charges a fee on SGOV or you already hold BIL:</b> BIL does the same job. The yield gap this week is 0.01 points.</li>"
-    "<li><b>You want a slightly higher yield and don't mind notes instead of bills:</b> USFR paid about 0.15 points more this week. That gap can shrink or flip.</li>"
+    "<li><b>Your broker charges a fee on SGOV or you already hold BIL:</b> BIL does the same job. The yield gap this week is 0.02 points.</li>"
+    "<li><b>You want a slightly higher yield and don't mind notes instead of bills:</b> USFR paid about 0.14 points more this week. That gap can shrink or flip.</li>"
     '<li><b>You\'d rather not trade an ETF at all:</b> a Treasury money market fund (VUSXX, SNSXX, FZFXX) or buying T-bills directly does the same job without bid/ask spreads. See <a href="/sgov-vs-money-market-funds/">SGOV vs money market funds</a> and <a href="/t-bills-vs-money-market-funds/">T-bills vs money market funds</a>.</li>'
     "</ul>"
     "<h2>Taxes</h2>"
     '<p>All three hold US Treasury debt, and Treasury interest is exempt from state income tax. How much of each ETF\'s income your state lets you exclude depends on your state\'s rules and the fund\'s year-end tax letter. Check the fund\'s annual tax information before you count on it. See <a href="/state-tax-free-money-market-funds/">state-tax-free money market funds</a> for the money-fund version.</p>'
     "</div>"
     + faq_block(_sgov_bil_faqs)
-    + '<div class="prose"><p>Sources: iShares SGOV page, SSGA BIL page, WisdomTree USFR page (all read Nov 16, 2026). Money fund and T-bill rates: CashRate Watch weekly refresh. Published by Sparta Labs. Not financial advice.</p></div>'
+    + '<div class="prose"><p>Sources: iShares SGOV page, SSGA BIL page, WisdomTree USFR page (all read Dec 22, 2026). Money fund and T-bill rates: CashRate Watch weekly refresh. Published by Sparta Labs. Not financial advice.</p></div>'
     + related("/sgov-vs-bil-vs-usfr/") + RISK_EXPLAINER + NEWSLETTER
 )
 page("/sgov-vs-bil-vs-usfr/",
-     f"SGOV vs BIL vs USFR: which Treasury cash ETF pays more? ({MONTH}) | {BRAND}",
-     "SGOV, BIL and USFR all hold US Treasuries and pay monthly. This week's 30-day SEC yields, fees, and how the holdings differ.",
+     f"SGOV vs BIL vs USFR: Treasury ETF yields (updated Dec 22, 2026) | {BRAND}",
+     "30-day SEC yields checked Dec 22, 2026: USFR 4.15%, SGOV 4.01%, BIL 3.99%. Expense ratios, holdings, and state-tax rules compared.",
      _sgov_bil_body, h1="SGOV vs BIL vs USFR: which Treasury cash ETF pays more?", faqs=_sgov_bil_faqs)
 
 # 9) Wealthfront vs Betterment vs Robinhood Gold — base rates from the weekly CSV (M1 is excluded).
@@ -2690,7 +2713,7 @@ _wf_body = (
     '<div class="prose">'
     '<p class="lead">Robo-advisor and broker cash accounts now pay close to the best online savings rates. The headline number often includes a boost or a paid subscription, so here\'s the base rate side by side with what it takes to earn it.</p>'
     "<p>Not tax or financial advice.</p>"
-    f'<p class="upd">Updated Nov 16, 2026 (rates as of {UPD_S})</p>'
+    f'<p class="upd">Updated {UPD_S}</p>'
     "<h2>This week's base rates</h2></div>"
     + _wf_tbl
     + '<div class="prose">'
@@ -2853,74 +2876,85 @@ page("/i-bonds-vs-t-bills/",
 
 
 # 12) Schwab money market funds — yields from Schwab's page, read Nov 17, 2026. Ship staged figures as written.
-_schwab_mmf_faqs = [
+_sm_swvxx, _sm_snsxx, _sm_snoxx, _sm_snvxx = _sb["swvxx"], _sb["snsxx"], _sb["snoxx"], _sb["snvxx"]
+_schwab_mmf_faqs = ([
     ("Which Schwab money market fund pays the most?",
-     "Among the $0-minimum Investor Shares, SWVXX (Prime Advantage) at 3.76% as of Nov 16, 2026."),
+     f"Among the $0-minimum Investor Shares, SWVXX (Prime Advantage) pays {_sm_swvxx['rate_apy']}% as of {UPD_S}. For balances of $1,000,000 or more, SNAXX (Ultra Shares) yields 4.16% as of Dec 21, 2026."),
+] if _sm_swvxx else []) + ([
     ("SNSXX vs SNOXX: what's the difference?",
-     "Both are Treasury funds. This week SNSXX yielded 3.69% and SNOXX 3.63%. Check each fund's holdings before counting on a state-tax exemption, because repurchase agreements are usually not exempt."),
+     f"Both are Treasury funds. As of {UPD_S}, SNSXX yields {_sm_snsxx['rate_apy']}% and SNOXX yields {_sm_snoxx['rate_apy']}%. Check each fund's holdings before counting on a state-tax exemption, because repurchase agreements are usually not exempt."),
+] if _sm_snsxx and _sm_snoxx else []) + ([
+    ("What is SNAXX and how does it compare to SWVXX?",
+     f"SNAXX is the Ultra Shares class of Schwab Prime Advantage Money Fund. It holds the same prime portfolio as SWVXX with a lower expense ratio, yielding 4.16% as of Dec 21, 2026 vs {_sm_swvxx['rate_apy']}% for SWVXX. SNAXX requires a $1,000,000 initial minimum; SWVXX has a $0 minimum."),
+] if _sm_swvxx else []) + ([
+    ("What is Schwab's government money market fund?",
+     f"SNVXX is Schwab Government Money Fund (Investor Shares), yielding {_sm_snvxx['rate_apy']}% as of {UPD_S} with a $0 minimum. It holds short-term U.S. government debt and repurchase agreements. Schwab also offers SGVT, an ETF version yielding 3.94% as of Dec 21, 2026."),
+] if _sm_snvxx else []) + [
     ("Can I use these as my Schwab cash?",
      "Some Schwab account types can use a money market fund as the designated cash feature; Schwab's Cash Features Disclosure Statement lists the options. Otherwise you buy the fund like any other mutual fund, with no transaction fee."),
 ]
 _schwab_mmf_tbl = (
     '<div class="tw"><table class="kv"><thead><tr>'
-    "<th>Fund</th><th>Ticker</th><th>Type</th><th>7-day yield (as of Nov 16, 2026)</th><th>Minimum</th>"
-    "</tr></thead><tbody>"
-    "<tr><td>Schwab Prime Advantage Money Fund</td><td>SWVXX</td><td>Prime (retail only)</td><td>3.76%</td><td>$0</td></tr>"
-    "<tr><td>Schwab U.S. Treasury Money Fund</td><td>SNSXX</td><td>Treasury</td><td>3.69%</td><td>$0</td></tr>"
-    "<tr><td>Schwab Treasury Obligations Money Fund</td><td>SNOXX</td><td>Treasury</td><td>3.63%</td><td>$0</td></tr>"
-    "<tr><td>Schwab Government Money Fund</td><td>SNVXX</td><td>Government</td><td>3.62%</td><td>$0</td></tr>"
-    "<tr><td>Schwab Municipal Money Fund</td><td>SWTXX</td><td>Municipal (retail only)</td><td>2.37%</td><td>$0</td></tr>"
-    "<tr><td>Schwab Government Money Market ETF</td><td>SGVT</td><td>Government ETF</td><td>3.68%</td><td>No minimum</td></tr>"
-    "</tbody></table></div>"
+    + f"<th>Fund</th><th>Ticker</th><th>Type</th><th>7-day yield (as of {UPD_S}; SWTXX/SGVT Dec 21, 2026)</th><th>Minimum</th>"
+    + "</tr></thead><tbody>"
+    + (f"<tr><td>Schwab Prime Advantage Money Fund</td><td>SWVXX</td><td>Prime (retail only)</td><td>{_sm_swvxx['rate_apy']}%</td><td>$0</td></tr>" if _sm_swvxx else "")
+    + (f"<tr><td>Schwab U.S. Treasury Money Fund</td><td>SNSXX</td><td>Treasury</td><td>{_sm_snsxx['rate_apy']}%</td><td>$0</td></tr>" if _sm_snsxx else "")
+    + (f"<tr><td>Schwab Treasury Obligations Money Fund</td><td>SNOXX</td><td>Treasury</td><td>{_sm_snoxx['rate_apy']}%</td><td>$0</td></tr>" if _sm_snoxx else "")
+    + (f"<tr><td>Schwab Government Money Fund</td><td>SNVXX</td><td>Government</td><td>{_sm_snvxx['rate_apy']}%</td><td>$0</td></tr>" if _sm_snvxx else "")
+    + "<tr><td>Schwab Municipal Money Fund</td><td>SWTXX</td><td>Municipal (retail only)</td><td>2.98%</td><td>$0</td></tr>"
+    + "<tr><td>Schwab Government Money Market ETF</td><td>SGVT</td><td>Government ETF</td><td>3.94%</td><td>No minimum</td></tr>"
+    + "</tbody></table></div>"
 )
 _schwab_te_tbl = (
     '<div class="tw"><table class="kv"><thead><tr>'
     "<th>Federal bracket</th><th>SWTXX tax-equivalent yield</th>"
     "</tr></thead><tbody>"
-    "<tr><td>24%</td><td>3.12%</td></tr>"
-    "<tr><td>32%</td><td>3.49%</td></tr>"
-    "<tr><td>35%</td><td>3.65%</td></tr>"
-    "<tr><td>37%</td><td>3.76%</td></tr>"
+    "<tr><td>24%</td><td>3.92%</td></tr>"
+    "<tr><td>32%</td><td>4.38%</td></tr>"
+    "<tr><td>35%</td><td>4.58%</td></tr>"
+    "<tr><td>37%</td><td>4.73%</td></tr>"
     "</tbody></table></div>"
 )
 _schwab_mmf_body = (
     '<div class="prose">'
-    '<p class="lead">Schwab sells four main retail money market funds with a $0 minimum, plus municipal funds for people in high tax brackets. They all try to keep a stable $1.00 share price. They differ in what they hold, who can buy them, and how their income is taxed.</p>'
-    "<p>Not tax or financial advice.</p>"
-    '<p class="upd">Updated Nov 17, 2026</p>'
-    "<h2>This week's yields (Investor Shares)</h2></div>"
+    + '<p class="lead">Schwab sells four main retail money market funds with a $0 minimum, plus municipal funds for people in high tax brackets. They all try to keep a stable $1.00 share price. They differ in what they hold, who can buy them, and how their income is taxed.</p>'
+    + "<p>Not tax or financial advice.</p>"
+    + f'<p class="upd">Updated {UPD_S}</p>'
+    + "<h2>This week's yields (Investor Shares)</h2></div>"
     + _schwab_mmf_tbl
     + '<div class="prose">'
-    "<p>Source: Schwab's money market funds page, 7-day yields with waivers. Yields change daily. Schwab's Ultra Shares pay more (SNAXX 3.91%, SUTXX 3.84%) but need $1,000,000 to start.</p>"
-    "<p>On $25,000 for a year, the 0.14-point gap between SWVXX and SNVXX is about $35 before tax.</p>"
-    "<h2>What each one holds</h2>"
-    "<ul>"
-    '<li><b>SWVXX (prime):</b> taxable short-term debt from corporations and banks, plus repurchase agreements and asset-backed commercial paper. It usually pays the most of the four. Schwab only offers it to "natural persons" (individuals), not institutions.</li>'
-    "<li><b>SNSXX and SNOXX (Treasury):</b> Treasury money funds typically limit holdings to U.S. Treasury obligations or repurchase agreements backed by Treasuries. Open to all investors.</li>"
-    "<li><b>SNVXX (government):</b> short-term U.S. government debt, including repurchase agreements. Open to all investors.</li>"
-    "<li><b>SWTXX (municipal):</b> short-term debt from states, local governments and other municipal agencies. Its interest is generally exempt from federal income tax.</li>"
-    "</ul>"
-    "<p>None of these are FDIC-insured. In a brokerage account they are covered by SIPC, which protects against the broker failing, not against a fund losing value.</p>"
-    "<h2>Which one fits</h2>"
-    "<ul>"
-    "<li><b>Highest yield in a taxable account, no state income tax:</b> SWVXX paid the most this week.</li>"
-    '<li><b>You pay state income tax:</b> Treasury interest is often exempt from state tax. SNSXX is the higher-yielding of the two Treasury funds this week, and more of its income may qualify than SWVXX\'s or SNVXX\'s. The math for other brokers\' funds is on <a href="/state-tax-free-money-market-funds/">state-tax-free money market funds</a>.</li>'
-    "<li><b>IRA or other tax-advantaged account:</b> taxes don't change the answer, so compare the yields directly.</li>"
-    '<li><b>Your cash is sitting in Schwab\'s bank sweep:</b> that paid 0.01% on our last check. See <a href="/schwab-bank-sweep-vs-swvxx/">Schwab bank sweep vs SWVXX</a>.</li>'
-    "</ul>"
-    "<h2>Is the municipal fund worth it?</h2>"
-    "<p>SWTXX yields 2.37%, but its income is generally free of federal income tax. Divide by (1 minus your federal tax bracket) to compare it with a taxable fund:</p></div>"
+    + "<p>Source: Schwab's money market funds page, 7-day yields with waivers. Yields change daily. Schwab's Ultra Shares pay more (SNAXX 4.16%, SUTXX 3.99%) but need $1,000,000 to start.</p>"
+    + ((lambda g: f"<p>On $25,000 for a year, the {g:.2f}-point gap between SWVXX and SNVXX is about ${round(g / 100 * 25000):,} before tax.</p>")(round(abs(_sm_swvxx["rate"] - _sm_snvxx["rate"]), 2)) if _sm_swvxx and _sm_snvxx else "")
+    + "<h2>What each one holds</h2>"
+    + "<ul>"
+    + '<li><b>SWVXX (prime):</b> taxable short-term debt from corporations and banks, plus repurchase agreements and asset-backed commercial paper. It usually pays the most of the four. Schwab only offers it to "natural persons" (individuals), not institutions.</li>'
+    + "<li><b>SNSXX and SNOXX (Treasury):</b> Treasury money funds typically limit holdings to U.S. Treasury obligations or repurchase agreements backed by Treasuries. Open to all investors.</li>"
+    + "<li><b>SNVXX (government):</b> short-term U.S. government debt, including repurchase agreements. Open to all investors.</li>"
+    + "<li><b>SWTXX (municipal):</b> short-term debt from states, local governments and other municipal agencies. Its interest is generally exempt from federal income tax.</li>"
+    + "</ul>"
+    + "<p>None of these are FDIC-insured. In a brokerage account they are covered by SIPC, which protects against the broker failing, not against a fund losing value.</p>"
+    + "<h2>Which one fits</h2>"
+    + "<ul>"
+    + "<li><b>Highest yield in a taxable account, no state income tax:</b> SWVXX paid the most this week.</li>"
+    + '<li><b>You pay state income tax:</b> Treasury interest is often exempt from state tax. SNSXX is the higher-yielding of the two Treasury funds this week, and more of its income may qualify than SWVXX\'s or SNVXX\'s. The math for other brokers\' funds is on <a href="/state-tax-free-money-market-funds/">state-tax-free money market funds</a>.</li>'
+    + "<li><b>IRA or other tax-advantaged account:</b> taxes don't change the answer, so compare the yields directly.</li>"
+    + '<li><b>Your cash is sitting in Schwab\'s bank sweep:</b>' + (f" that paid {_sb['sweep']['rate_apy']}%." if _sb["sweep"] else "") + ' See <a href="/schwab-bank-sweep-vs-swvxx/">Schwab bank sweep vs SWVXX</a>.</li>'
+    + "</ul>"
+    + "<h2>Is the municipal fund worth it?</h2>"
+    + "<p>SWTXX yields 2.98% (as of Dec 21, 2026), and its income is generally free of federal income tax. Divide by (1 minus your federal tax bracket) to compare it with a taxable fund:</p></div>"
     + _schwab_te_tbl
     + '<div class="prose">'
-    "<p>This week, only someone in the top bracket comes out about even with SWVXX (3.76%), before state tax. Schwab also offers state-specific versions (California SWKXX 2.14%, New York SWYXX 2.34%) and an AMT tax-free fund (SWWXX 2.35%) that may make sense for residents of those states.</p>"
-    "</div>"
+    + (f"<p>At 2.98%, federal tax brackets of 32% and up come out ahead of SWVXX ({_sm_swvxx['rate_apy']}%) before state tax. Schwab also offers California (SWKXX), New York (SWYXX), and AMT tax-free (SWWXX) municipal money funds that may make sense for residents of those states.</p>" if _sm_swvxx else
+     "<p>Schwab also offers California (SWKXX), New York (SWYXX), and AMT tax-free (SWWXX) municipal money funds that may make sense for residents of those states.</p>")
+    + "</div>"
     + faq_block(_schwab_mmf_faqs)
-    + '<div class="prose"><p>Source: Charles Schwab, Money Market Funds page (read Nov 17, 2026). Published by Sparta Labs. Not financial advice.</p></div>'
+    + f'<div class="prose"><p>Source: Charles Schwab, Money Market Funds page (SHOWN funds updated {UPD_S}; SWTXX, SGVT, SNAXX and SUTXX read Dec 22, 2026 for Dec 21 yields). Published by Sparta Labs. Not financial advice.</p></div>'
     + related("/schwab-money-market-funds/") + RISK_EXPLAINER + NEWSLETTER
 )
 page("/schwab-money-market-funds/",
-     f"Schwab money market funds compared: SWVXX vs SNSXX vs SNOXX vs SNVXX ({MONTH}) | {BRAND}",
-     "Schwab's retail money market funds compared: this week's 7-day yields for SWVXX, SNSXX, SNOXX, SNVXX and SWTXX, plus who each one is for.",
+     f"Schwab money market funds compared (updated {UPD_S}) | {BRAND}",
+     (f"Schwab money market 7-day yields as of {UPD_S}: SWVXX ({_sm_swvxx['rate_apy']}%), SNSXX, SNOXX, SNVXX, SWTXX and SNAXX, plus minimums and tax notes." if _sm_swvxx else
+      "Schwab money market funds compared: SNSXX, SNOXX, SNVXX, SWTXX and SNAXX, plus minimums and tax notes."),
      _schwab_mmf_body, h1="Schwab money market funds compared: SWVXX vs SNSXX vs SNOXX vs SNVXX", faqs=_schwab_mmf_faqs)
 
 # 13) Ally vs Marcus savings — rates from each bank's page, read Nov 17, 2026. Ship staged copy as written.
