@@ -385,9 +385,26 @@ def newsletter(compact=False, box_id="newsletter", w2=None):
                 f'<p style="margin:0 0 8px">Top rates and what moved, once a week.</p>{embed}</div>')
     return (f'<div class="box nl"{id_attr}><h2 style="margin-top:0">Weekly email, free</h2>'
             f'<p>Get the weekly rate check: top rates, what moved, and the latest T-bill auctions. Unsubscribe anytime.</p>{embed}</div>')
+# Experiment W3 (Path/Tina, 2026-12-22; window Dec 23, 2026 - Jan 5, 2027): rate-change pitch with a 3-point list
+# on the / top box and on one /best-money-market-funds/ box above the risk-label glossary.
+def newsletter_w3():
+    if not NEWSLETTER_EMBED:
+        return ""
+    embed = (f'<div class="nl-embed"><script async src="{e(BEEHIIV_LOADER)}" data-beehiiv-form="{e(BEEHIIV_FORM_ID)}"></script></div>'
+             '<p class="nl-legal">Signups are handled by beehiiv. We never sell your email. '
+             '<a href="/privacy/#newsletter">Privacy policy</a></p>')
+    n = len(SHOWN)
+    items = [f"Top rates across {n} US savings, money market, T-bill, broker cash and CD options",
+             "Which banks and funds raised or cut rates since last week",
+             "One free email every Wednesday, unsubscribe anytime"]
+    return ('<div class="box nl nl-compact" id="newsletter"><h2 style="margin:0 0 4px;font-size:1.1rem">See when cash rates move</h2>'
+            f'<p style="margin:0 0 8px">One free Wednesday email: the top FDIC savings, money market, T-bill and CD rates from {n} US options, plus which banks raised or cut rates this week.</p>'
+            '<ul style="margin:0 0 8px;padding-left:20px">' + "".join(f"<li>{e(i)}</li>" for i in items) + '</ul>'
+            f'{embed}{w2_sample()}</div>')
+
 NEWSLETTER = newsletter(compact=True)   # bottom of category / comparison pages
 NEWSLETTER_FULL = newsletter(box_id="newsletter-more")  # home page, below the main table
-NEWSLETTER_TOP = newsletter(compact=True, box_id="newsletter", w2="/")  # home page, just under the top rate cards
+NEWSLETTER_TOP = newsletter_w3()  # home page, just under the top rate cards (Experiment W3)
 
 # Experiment W1 (2026-11-18): on comparison pages, a second copy of the beehiiv form right after the first
 # rate table, with page-specific copy. The bottom box (id="newsletter") stays. Measured as net new active
@@ -458,8 +475,8 @@ W1_TOP_COPY = {
 
 def newsletter_top(path):
     """Compact signup box for just under a comparison page's first rate table (id="newsletter-top")."""
-    if not NEWSLETTER_EMBED or path not in W1_TOP_COPY:
-        return ""
+    if not NEWSLETTER_EMBED or path not in W1_TOP_COPY or path == "/best-money-market-funds/":
+        return ""  # W3: /best-money-market-funds/ has no top box
     embed = (f'<div class="nl-embed"><script async src="{e(BEEHIIV_LOADER)}" data-beehiiv-form="{e(BEEHIIV_FORM_ID)}"></script></div>'
              '<p class="nl-legal">Free. Unsubscribe anytime. Signups are handled by beehiiv. We never sell your email. '
              '<a href="/privacy/#newsletter">Privacy policy</a></p>')
@@ -1352,7 +1369,7 @@ if MM:
 <li><b>State tax.</b> Part or all of the income from government and Treasury funds may be exempt from state income tax. The rules differ by state, so check the fund's annual tax information.</li>
 <li><b>Risk.</b> Money market funds are not FDIC-insured. They aim to keep a $1 share price, which is not guaranteed. At a brokerage, SIPC covers missing assets if the broker fails, not a drop in the fund's value.</li></ul>
 <p>Compare with <a href="/money-market/">all money market fund yields</a>, with <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings</a>, with <a href="/t-bills-vs-money-market-funds/">T-bills vs money market funds</a>, and with <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a>, <a href="/schwab-money-market-funds/">Schwab money market funds</a>, <a href="/fdlxx-vs-spaxx/">FDLXX vs SPAXX</a>, and <a href="/spaxx-vs-fzfxx/">SPAXX vs FZFXX</a>. For a rate you can lock, see <a href="/cd-vs-money-market-fund/">CD vs money market fund</a>, <a href="/cd-rates/">CD rates</a> and <a href="/cds-vs-t-bills/">CDs vs T-bills</a>.</p></div>
-{f5_mm_sections(MM, fams)}{faq_block(mm_faqs)}{related("/best-money-market-funds/")}{RISK_EXPLAINER}{NEWSLETTER}"""
+{f5_mm_sections(MM, fams)}{faq_block(mm_faqs)}{related("/best-money-market-funds/")}{newsletter_w3()}{RISK_EXPLAINER}"""
     page("/best-money-market-funds/", f"Best money market fund yields (updated {UPD_S}) | {BRAND}",
          f"7-day yields as of {UPD_S} for Vanguard, Schwab and Fidelity money market funds ({', '.join(ticker(r['name']) for r in MM[:4])}), with minimums and fees.",
          body, h1="Best money market fund yields: Vanguard vs Schwab vs Fidelity", faqs=mm_faqs)
