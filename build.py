@@ -955,6 +955,21 @@ for path, cat, h1, title, intro in CATS:
                 "Interest is exempt from state and local income tax."))
     if path == "/money-market/":
         faqs = [("What is a money market fund, and how is it different from a savings account?", intro)]
+        if rs:
+            # GSC query FAQs appended (Tina, 2026-12-21 PM).
+            faqs += [
+                ("What is a 7-day SEC yield?",
+                 "A 7-day SEC yield annualizes the net income a money market fund earned over the past seven days after deducting its expense ratio. "
+                 "Because every fund calculates it under the same SEC formula, you can compare funds directly without subtracting fees yourself."),
+                ("What does 7-day yield with waivers mean?",
+                 "It is the fund's 7-day SEC yield after temporary fee waivers or expense reimbursements from the fund sponsor. "
+                 "If the sponsor ends a waiver, the fund's expense ratio rises and the net yield drops by the same amount."),
+                ("What are the highest money market fund yields today?",
+                 f"As of {UPD_S}, the top listed 7-day yields are {rs[0]['name']} at {rs[0]['rate_apy']}%"
+                 + (f", {rs[1]['name']} at {rs[1]['rate_apy']}%" if len(rs) > 1 else "")
+                 + (f", and {rs[2]['name']} at {rs[2]['rate_apy']}%" if len(rs) > 2 else "")
+                 + ". Yields move daily; confirm the current 7-day SEC yield on the fund's site before buying."),
+            ]
     elif path == "/usdc-rewards/" and rs:
         # GSC query FAQs (Tina, 2026-12-21).
         _u_top = rs[0]
@@ -1011,6 +1026,11 @@ for path, cat, h1, title, intro in CATS:
         faqs.append(("What is the difference between a bank deposit sweep and a money market sweep fund?", _a4))
     extra_rel = ""
     page_desc = lead if path == "/treasury-bills/" else intro
+    if path == "/money-market/" and rs:
+        # Dated title and meta description (Tina, 2026-12-21 PM).
+        page_title = f"Money market fund rates (updated {UPD_S}): up to {rs[0]['rate_apy']}% 7-day yield | {BRAND}"
+        page_desc = (f"Current 7-day SEC yields for {len(rs)} Vanguard, Schwab and Fidelity money market funds, updated {UPD_S}. "
+                     f"Top yield {rs[0]['rate_apy']}%, with expense ratios and state-tax notes.")
     if path == "/usdc-rewards/" and rs:
         # Dated title and meta description (Tina, 2026-12-21).
         page_title = f"USDC rewards rates (updated {UPD_S}): up to {rs[0]['rate_apy']}% | {BRAND}"
@@ -1075,7 +1095,7 @@ for path, cat, h1, title, intro in CATS:
                      '<p>Raisin vs Synchrony and EverBank vs Barclays: <a href="/raisin-vs-synchrony-savings/">Raisin vs Synchrony</a> and <a href="/everbank-vs-barclays-savings/">EverBank vs Barclays</a> savings.</p>'
                      '<p>Raisin vs Barclays and EverBank vs Synchrony: <a href="/raisin-vs-barclays-savings/">Raisin vs Barclays</a> and <a href="/everbank-vs-synchrony-savings/">EverBank vs Synchrony</a> savings.</p></div>')
     elif path == "/money-market/":
-        extra_rel = ('<div class="prose"><p>Related: <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a> and the <a href="/best-money-market-funds/">Vanguard vs Schwab vs Fidelity hub</a>.</p></div>')
+        extra_rel = ('<div class="prose"><p>Related: <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a>, the <a href="/best-money-market-funds/">Vanguard vs Schwab vs Fidelity hub</a>, <a href="/state-tax-free-money-market-funds/">state-tax-free money market funds</a> and <a href="/vusxx-vs-vmfxx/">VUSXX vs VMFXX</a>.</p></div>')
     elif path == "/treasury-bills/":
         extra_rel = ('<div class="prose"><p>Related: <a href="/t-bills-vs-money-market-funds/">T-bills vs money market funds</a>.</p></div>')
     elif path == "/usdc-rewards/":
@@ -1116,10 +1136,26 @@ body = f"""{upd(len(cmp_rows))}<div class="prose">
 <p>The GENIUS Act, enacted July 18, 2025, prohibits stablecoin issuers from paying interest or yield to holders "solely in connection with the holding, use, or retention" of the stablecoin. Exchange rewards like Coinbase's are paid by the exchange, not directly by the issuer. On October 21, 2026 the OCC issued a final rule implementing the act, effective January 18, 2027. The rule drops a proposed presumption against certain third-party arrangements. It says a payment through an intermediary may or may not fall under the ban depending on the facts and circumstances (<a href="https://occ.gov/news-issuances/news-releases/2026/nr-occ-2026-92.html" rel="nofollow noopener">OCC news release</a>; <a href="https://www.occ.gov/news-issuances/bulletins/2026/bulletin-2026-50.html" rel="nofollow noopener">OCC Bulletin 2026-50</a>; <a href="https://www.occ.gov/news-issuances/news-releases/2026/nr-occ-2026-92a.pdf" rel="nofollow noopener">final rule text</a>). Other regulators are still writing their own rules, so USDC reward rates could change or disappear.</p>
 <h2>Taxes</h2><p>Savings interest is taxed as ordinary income. Crypto rewards are generally taxable income too, and you track them yourself. T-bill interest, by contrast, is exempt from state and local tax.</p>
 <h2>Bottom line</h2><p>For an emergency fund, a top FDIC-insured savings account (or T-bills) gives you nearly the same yield with far less risk. USDC rewards can make sense only for money already on an exchange, if you understand that it is uninsured and that the rules may change.</p>
-</div>{NEWSLETTER}"""
-page("/usdc-vs-high-yield-savings/", f"USDC rewards vs high-yield savings ({UPD.strftime('%B %Y')}) | {BRAND}",
+</div>"""
+# GSC query FAQs (Tina, 2026-12-21 PM). Live cb and hy from SHOWN; a rate-based FAQ is left out if its row is absent.
+_usdc_hysa_faqs = []
+if cb and hy:
+    _usdc_hysa_faqs.append(("Does USDC pay more than a high-yield savings account?",
+        f"As of {UPD_S}, Coinbase pays {cb['rate_apy']}% rewards on USDC (with a paid Coinbase One plan starting at $4.99/month), "
+        f"while the top FDIC-insured savings account listed ({hy['name']}) pays {hy['rate_apy']}% APY with no subscription fee."))
+_usdc_hysa_faqs.append(("Is USDC safer than a high-yield savings account?",
+    "No. High-yield savings accounts at FDIC-member banks are insured up to $250,000 per depositor, per bank, per ownership category. "
+    "USDC held at a crypto exchange has no FDIC or SIPC coverage and carries both exchange-insolvency and stablecoin de-peg risk."))
+if cb and hy:
+    _usdc_hysa_faqs.append(("How much USDC do you need to beat a high-yield savings account after Coinbase One fees?",
+        f"Coinbase One's $4.99/month plan costs $59.88 a year, which subtracts about 0.60 percentage points on a $10,000 balance. "
+        f"When top FDIC savings accounts pay {hy['rate_apy']}% APY and Coinbase USDC pays {cb['rate_apy']}%, savings accounts earn more at every balance with FDIC insurance."))
+body += (faq_block(_usdc_hysa_faqs)
+         + '<div class="prose"><p>Related: <a href="/usdc-rewards/">USDC rewards rates</a> and <a href="/savings/">high-yield savings rates</a>.</p></div>'
+         + NEWSLETTER)
+page("/usdc-vs-high-yield-savings/", f"USDC rewards vs high-yield savings (updated {UPD_S}) | {BRAND}",
      "USDC rewards on Coinbase vs FDIC-insured high-yield savings: this week's rates, the Coinbase One fee, insurance, and taxes.",
-     body, h1="USDC rewards vs high-yield savings")
+     body, h1="USDC rewards vs high-yield savings", faqs=_usdc_hysa_faqs)
 
 # Comparison: best broker cash rates
 bc = [r for r in SHOWN if r["category"] == "broker_cash"]
@@ -2248,19 +2284,42 @@ page("/schwab-bank-sweep-vs-swvxx/",
 
 # State-tax-free money market funds, FDLXX vs SPAXX, and SGOV vs money market funds
 # — copy from staged drafts in growth/pages/ (figures as staged; not auto-updated from rates.json).
+def _stf_lookup(name):
+    return next((r for r in SHOWN if r["name"] == name), None)
+def _stf_pct(x):
+    return f"{x:.2f}%"
+def _stf_kept(rate, gov, meets):
+    k5 = rate * (1 - 0.05 * (1 - gov))
+    k93 = rate * (1 - 0.093 * (1 - gov)) if meets else rate * (1 - 0.093)
+    return _stf_pct(k5), _stf_pct(k93)
+# (label, SHOWN name, 2025 US-gov income share, meets CA/CT/NY 50% rule, gov column text, rule column text)
+_stf_spec = [
+    ("Vanguard Treasury Money Market (VUSXX)", "Vanguard Treasury Money Market (VUSXX)", 1.0000, True, "100.00%", "Yes"),
+    ("Vanguard Federal Money Market (VMFXX)", "Vanguard Federal Money Market (VMFXX)", 0.6661, True, "66.61%", "Yes"),
+    ("Schwab U.S. Treasury Money Fund (SNSXX)", "Schwab U.S. Treasury Money Fund (SNSXX)", 0.9999, True, "99.99%", "Yes"),
+    ("Schwab Treasury Obligations Money Fund (SNOXX)", "Schwab Treasury Obligations Money Fund (SNOXX)", 0.3130, False, "31.30%", "No"),
+    ("Schwab Prime Advantage Money Fund (SWVXX)", "Schwab Prime Advantage Money Fund (SWVXX)", 0.0, False, "0.00%", "No"),
+    ("Fidelity Treasury Money Market (FZFXX)", "Fidelity Treasury Money Market (FZFXX)", 0.6152, False, "61.52%", "No"),
+    ("Fidelity Government Money Market (SPAXX)", "Fidelity Government Money Market (SPAXX)", 0.5090, False, "50.90%", "No"),
+    ("US T-Bill 13-week (direct)", "US T-Bill 13-week", 1.0, True, "100% (direct Treasury)", "n/a (held directly)"),
+]
+_stf_rows, _stf_live = [], {}
+for _lbl, _nm, _gov, _meets, _govtxt, _ruletxt in _stf_spec:
+    _r = _stf_lookup(_nm)
+    if not _r:
+        continue
+    _stf_live[_nm] = _r
+    _k5, _k93 = _stf_kept(_r["rate"], _gov, _meets)
+    _stf_rows.append([_lbl, f'{_r["rate_apy"]}%', _govtxt, _ruletxt, f"<b>{_k5}</b>", f"<b>{_k93}</b>"])
+# Top non-Raisin HYSA among the two named in the row label (EverBank / Happen Bank).
+_stf_hysa = [r for r in SHOWN if r["category"] == "hysa" and (r["name"].startswith("EverBank") or r["name"].startswith("Happen Bank"))]
+_stf_hy = max(_stf_hysa, key=lambda r: r["rate"]) if _stf_hysa else None
+if _stf_hy:
+    _k5, _k93 = _stf_kept(_stf_hy["rate"], 0.0, False)
+    _stf_rows.append(["EverBank / Happen Bank top HYSA", f'{_stf_hy["rate_apy"]}%', "0% (bank interest)", "n/a", f"<b>{_k5}</b>", f"<b>{_k93}</b>"])
 _stf_tbl = kv_table(
     ["Fund", "7-day yield", "2025 income from US government obligations", "Meets CA/CT/NY 50% rule?", "Kept at a 5% state tax (example)", "Kept at 9.3% in CA, CT or NY (example)"],
-    [
-        ["Vanguard Treasury Money Market (VUSXX)", "3.98%", "100.00%", "Yes", "<b>3.98%</b>", "<b>3.98%</b>"],
-        ["Vanguard Federal Money Market (VMFXX)", "3.88%", "66.61%", "Yes", "<b>3.82%</b>", "<b>3.76%</b>"],
-        ["Schwab U.S. Treasury Money Fund (SNSXX)", "3.69%", "99.99%", "Yes", "<b>3.69%</b>", "<b>3.69%</b>"],
-        ["Schwab Treasury Obligations Money Fund (SNOXX)", "3.63%", "31.30%", "No", "<b>3.51%</b>", "<b>3.29%</b>"],
-        ["Schwab Prime Advantage Money Fund (SWVXX)", "3.76%", "0.00%", "No", "<b>3.57%</b>", "<b>3.41%</b>"],
-        ["Fidelity Treasury Money Market (FZFXX)", "3.58%", "61.52%", "No", "<b>3.51%</b>", "<b>3.25%</b>"],
-        ["Fidelity Government Money Market (SPAXX)", "3.56%", "50.90%", "No", "<b>3.47%</b>", "<b>3.23%</b>"],
-        ["US T-Bill 13-week (direct)", "4.26%", "100% (direct Treasury)", "n/a (held directly)", "<b>4.26%</b>", "<b>4.26%</b>"],
-        ["EverBank / Happen Bank top HYSA", "4.20%", "0% (bank interest)", "n/a", "<b>3.99%</b>", "<b>3.81%</b>"],
-    ],
+    _stf_rows,
 )
 _stf_faqs = [
     ("Is VUSXX taxable?",
@@ -2280,24 +2339,30 @@ _stf_body = (
     '<div class="prose">'
     '<p class="lead">Money market fund yields look close on paper. After state income tax they can drift apart, because interest from US Treasury securities is exempt from state income tax and some funds hold far more Treasuries than others. If you live in a state with an income tax, the fund with the highest headline yield may not leave you with the most.</p>'
     '<p>These after-tax figures use this week\'s 7-day yields and each fund\'s 2025 tax data. Not tax or financial advice. Your state\'s rules, your own rate and your tax software decide the real number.</p>'
-    '<p class="upd">Updated Nov 17, 2026</p>'
+    f'<p class="upd">Updated {UPD_S}</p>'
     '<h2>After-state-tax yields this week</h2></div>'
     + _stf_tbl
     + '<div class="prose">'
-    '<p>Yields: 7-day yields as of Nov 16, 2026 (T-bill: Nov 16 auction investment rate; HYSA: bank APY), from our weekly table. Percentages: each fund family\'s 2025 tax supplement. "Kept" = yield × (1 − state rate × taxable share). In CA, CT and NY a fund that fails the 50% rule is treated as fully taxable. Federal tax applies to all of these and is left out because it hits them equally. These are example tax rates, not yours.</p>'
+    f'<p>Yields: 7-day yields as of {UPD_S} (T-bill: latest auction investment rate; HYSA: bank APY), from our weekly table. Percentages: each fund family\'s 2025 tax supplement. "Kept" = yield × (1 − state rate × taxable share). In CA, CT and NY a fund that fails the 50% rule is treated as fully taxable. Federal tax applies to all of these and is left out because it hits them equally. These are example tax rates, not yours.</p>'
     '<h2>What the table says</h2>'
     '<ul>'
-    '<li><b>Among money funds, Treasury-only funds win once state tax is counted.</b> At a 5% state rate, VUSXX keeps all 3.98%, ahead of SWVXX\'s 3.76% headline yield, which drops to about 3.57% because none of its income is from Treasuries.</li>'
+    '<li><b>Among money funds, Treasury-only funds win once state tax is counted.</b> ' + (
+        f"At a 5% state rate, VUSXX keeps all {_stf_live['Vanguard Treasury Money Market (VUSXX)']['rate_apy']}%, ahead of SWVXX\'s {_stf_live['Schwab Prime Advantage Money Fund (SWVXX)']['rate_apy']}% headline yield, which drops to about {_stf_kept(_stf_live['Schwab Prime Advantage Money Fund (SWVXX)']['rate'], 0.0, False)[0]} because none of its income is from Treasuries."
+        if 'Vanguard Treasury Money Market (VUSXX)' in _stf_live and 'Schwab Prime Advantage Money Fund (SWVXX)' in _stf_live else
+        "At a 5% state rate, VUSXX keeps all 3.98%, ahead of SWVXX\'s 3.76% headline yield, which drops to about 3.57% because none of its income is from Treasuries.") + '</li>'
     '<li><b>"Treasury" in the name isn\'t enough.</b> Funds that hold a lot of repurchase agreements (repos) backed by Treasuries don\'t pass the exemption through, because repo income is generally taxable by states. SNOXX reported 31.30% for 2025 and FZFXX 61.52%. Neither met the CA/CT/NY test.</li>'
     '<li><b>The default sweep fund may be the weakest choice.</b> SPAXX, Fidelity\'s default core fund, reported 50.90% and failed the CA/CT/NY test, so in those states all of its dividends are state-taxable.</li>'
-    '<li><b>A top savings account can still win in a no-income-tax state.</b> With no state tax, the HYSA\'s 4.20% and a direct T-bill beat every fund here. The state-tax edge only matters where you pay state tax.</li>'
+    '<li><b>A top savings account can still win in a no-income-tax state.</b> ' + (f"With no state tax, the HYSA\'s {_stf_hy['rate_apy']}% and a direct T-bill beat every fund here." if _stf_hy else "With no state tax, the HYSA\'s 4.20% and a direct T-bill beat every fund here.") + ' The state-tax edge only matters where you pay state tax.</li>'
     '</ul>'
     '<h2>The California, Connecticut and New York 50% rule</h2>'
     '<p>Most states let you exclude the Treasury share of a fund\'s dividends. California, Connecticut and New York add a gate: the fund must hold at least 50% of its assets in qualifying US government obligations at the end of every quarter of its tax year. Miss it once and none of that year\'s dividends are exempt in those three states. Each fund family marks which funds passed in its annual tax supplement.</p>'
     '<h2>How to claim it</h2>'
     '<p>You don\'t get the exemption automatically. Your 1099-DIV shows total ordinary dividends in Box 1a. Multiply that by the fund\'s percentage for the year (from the fund family\'s tax supplement, usually posted in January or February) and subtract the result on your state return. Tax software usually asks for it as "US government interest" or "US obligations." Fund families post new percentages each year, and they move: a fund\'s mix of Treasuries and repos changes.</p>'
     '<h2>VUSXX vs VMFXX in one line</h2>'
-    '<p>Both are Vanguard, both met the CA/CT/NY test for 2025. VUSXX paid 3.98% this week with 100% Treasury income; VMFXX paid 3.88% with 66.61%. In a state with income tax, VUSXX comes out ahead this week on both counts.</p>'
+    '<p>Both are Vanguard, both met the CA/CT/NY test for 2025. ' + (
+        f"VUSXX paid {_stf_live['Vanguard Treasury Money Market (VUSXX)']['rate_apy']}% this week with 100% Treasury income; VMFXX paid {_stf_live['Vanguard Federal Money Market (VMFXX)']['rate_apy']}% with 66.61%."
+        if 'Vanguard Treasury Money Market (VUSXX)' in _stf_live and 'Vanguard Federal Money Market (VMFXX)' in _stf_live else
+        "VUSXX paid 3.98% this week with 100% Treasury income; VMFXX paid 3.88% with 66.61%.") + ' In a state with income tax, VUSXX comes out ahead this week on both counts.</p>'
     '<h2>Related</h2>'
     '<ul>'
     '<li><a href="/best-money-market-funds/">Best money market funds this week</a></li>'
@@ -2394,27 +2459,35 @@ page("/fdlxx-vs-spaxx/",
      "FDLXX and SPAXX charge the same fee, but FDLXX keeps more after state tax this week, especially in California, Connecticut and New York.",
      _fdlxx_body, h1="FDLXX vs SPAXX: which Fidelity money market fund keeps more after state tax?", faqs=_fdlxx_faqs)
 
+_sg_rows = {k: next((r for r in SHOWN if r["name"] == n), None) for k, n in [
+    ("vusxx", "Vanguard Treasury Money Market (VUSXX)"), ("vmfxx", "Vanguard Federal Money Market (VMFXX)"),
+    ("swvxx", "Schwab Prime Advantage Money Fund (SWVXX)"), ("spaxx", "Fidelity Government Money Market (SPAXX)"),
+    ("tb4", "US T-Bill 4-week"), ("tb13", "US T-Bill 13-week")]}
 _sgov_tbl = kv_table(
     ["", "Yield", "Measure (as of)", "Price", "Risk label"],
     [
-        ["SGOV (iShares 0-3 Month Treasury)", "3.86%", "30-day SEC yield (Nov 12, 2026)", "Trades on NYSE, about $100.56", "Treasury-backed, SIPC at the broker"],
-        ["VUSXX (Vanguard Treasury MMF)", "3.98%", "7-day yield", "Fixed $1.00", "SIPC"],
-        ["VMFXX (Vanguard Federal MMF)", "3.88%", "7-day yield", "Fixed $1.00", "SIPC"],
-        ["SWVXX (Schwab Prime Advantage)", "3.76%", "7-day yield", "Fixed $1.00", "SIPC"],
-        ["SPAXX (Fidelity Government MMF)", "3.56%", "7-day yield", "Fixed $1.00", "SIPC"],
-        ["4-week T-bill (auction)", "4.022%", "Bond-equivalent yield", "$100 minimum", "Treasury-backed"],
-        ["13-week T-bill (auction)", "4.257%", "Bond-equivalent yield", "$100 minimum", "Treasury-backed"],
+        ["SGOV (iShares 0-3 Month Treasury)", "3.99%", "30-day SEC yield (Dec 17, 2026)", "Trades on NYSE, about $100.28", "Treasury-backed, SIPC at the broker"],
+    ] + [
+        [lbl, f'{_sg_rows[k]["rate_apy"]}%', meas, price, risk]
+        for k, lbl, meas, price, risk in [
+            ("vusxx", "VUSXX (Vanguard Treasury MMF)", "7-day yield", "Fixed $1.00", "SIPC"),
+            ("vmfxx", "VMFXX (Vanguard Federal MMF)", "7-day yield", "Fixed $1.00", "SIPC"),
+            ("swvxx", "SWVXX (Schwab Prime Advantage)", "7-day yield", "Fixed $1.00", "SIPC"),
+            ("spaxx", "SPAXX (Fidelity Government MMF)", "7-day yield", "Fixed $1.00", "SIPC"),
+            ("tb4", "4-week T-bill (auction)", "Bond-equivalent yield", "$100 minimum", "Treasury-backed"),
+            ("tb13", "13-week T-bill (auction)", "Bond-equivalent yield", "$100 minimum", "Treasury-backed"),
+        ] if _sg_rows[k]
     ],
 )
 _sgov_body = (
     '<div class="prose">'
     '<p class="lead">SGOV (iShares 0-3 Month Treasury Bond ETF) has become a common place to park cash in a brokerage account. It holds US Treasury bills that mature within three months. A money market fund such as VUSXX, SPAXX or SWVXX does a similar job. Yields are close. The differences are in how you buy and sell, whether the price moves, and how the income is taxed.</p>'
     '<p>Not tax or financial advice.</p>'
-    '<p class="upd">Updated Nov 17, 2026</p>'
+    f'<p class="upd">Updated {UPD_S} (SGOV 30-day SEC yield as of Dec 17, 2026)</p>'
     '<h2>The numbers this week</h2></div>'
     + _sgov_tbl
     + '<div class="prose">'
-    '<p>Money fund and T-bill rows come from our weekly table (refreshed Nov 17, 2026). SGOV\'s 30-day SEC yield and a money fund\'s 7-day yield are calculated differently, so treat a gap of a few hundredths of a point as noise. Both are quoted after fund expenses. SGOV\'s expense ratio is 0.09%.</p>'
+    f'<p>Money fund and T-bill rows come from our weekly table (refreshed {UPD_S}). SGOV\'s 30-day SEC yield and a money fund\'s 7-day yield are calculated differently, so treat a gap of a few hundredths of a point as noise. Both are quoted after fund expenses. SGOV\'s expense ratio is 0.09%.</p>'
     '<h2>How SGOV differs from a money market fund</h2>'
     '<ul>'
     '<li><b>Price moves a little.</b> SGOV is an ETF. Its NAV ranged from $100.27 to $100.74 over the past 52 weeks, rising as bills accrue interest and dropping when it pays its monthly distribution. A money fund aims to hold a $1.00 share price.</li>'
@@ -2440,10 +2513,31 @@ _sgov_body = (
     '</div>'
     + related("/sgov-vs-money-market-funds/") + RISK_EXPLAINER + NEWSLETTER
 )
+# GSC query FAQs (Tina, 2026-12-21 PM). Live VUSXX and SPAXX from SHOWN; the yield sentence omits a fund whose row is absent.
+_sg_v, _sg_s = _sg_rows["vusxx"], _sg_rows["spaxx"]
+_sg_a1 = "SGOV's 30-day SEC yield was 3.99% as of Dec 17, 2026 (0.09% expense ratio)."
+if _sg_v and _sg_s:
+    _sg_a1 += f" As of {UPD_S}, VUSXX pays {_sg_v['rate_apy']}% (0.07% fee) and SPAXX pays {_sg_s['rate_apy']}% (0.42% fee)."
+elif _sg_v:
+    _sg_a1 += f" As of {UPD_S}, VUSXX pays {_sg_v['rate_apy']}% (0.07% fee)."
+elif _sg_s:
+    _sg_a1 += f" As of {UPD_S}, SPAXX pays {_sg_s['rate_apy']}% (0.42% fee)."
+_sg_a1 += " Yields move daily, so check both before choosing."
+_sgov_mm_faqs = [
+    ("Does SGOV pay more than VUSXX or SPAXX?", _sg_a1),
+    ("Is SGOV state-tax-exempt like a Treasury money market fund?",
+     "Yes, for the share of its income from direct U.S. Treasury bills. Because SGOV holds 0-3 month U.S. Treasury bills, most of its dividends are exempt from state and local income tax, "
+     "though you still report the Treasury share on your state return using iShares' annual tax supplement."),
+    ("What is the main difference between SGOV and a money market fund?",
+     "A money market fund aims to hold a fixed $1.00 share price and settles once a day after market close. "
+     "SGOV trades intraday like a stock with a small price wiggle around $100 (falling by the dividend amount on each monthly ex-dividend date) and settles T+1."),
+]
+_sgov_body = _sgov_body.replace(related("/sgov-vs-money-market-funds/") + RISK_EXPLAINER,
+                               faq_block(_sgov_mm_faqs) + related("/sgov-vs-money-market-funds/") + RISK_EXPLAINER, 1)
 page("/sgov-vs-money-market-funds/",
      f"SGOV vs money market funds: where should idle cash sit? ({MONTH}) | {BRAND}",
      "SGOV and money market funds such as VUSXX, SPAXX and SWVXX do a similar job. This week's yields, how trading and price differ, and how state tax comes in.",
-     _sgov_body, h1="SGOV vs money market funds: where should idle cash sit?")
+     _sgov_body, h1="SGOV vs money market funds: where should idle cash sit?", faqs=_sgov_mm_faqs)
 
 
 # 8) SGOV vs BIL vs USFR — issuer-sourced SEC yields (not in the weekly CSV).
@@ -2624,9 +2718,19 @@ page("/wealthfront-vs-betterment-vs-robinhood-cash/",
 
 # 10) VUSXX vs VMFXX — issuer-sourced 7-day yields from Vanguard pages read Nov 16, 2026.
 # Use the staged figures only; do not substitute the Nov 10 weekly CSV rates.
+_vv_vusxx = next((r for r in SHOWN if r["name"] == "Vanguard Treasury Money Market (VUSXX)"), None)
+_vv_vmfxx = next((r for r in SHOWN if r["name"] == "Vanguard Federal Money Market (VMFXX)"), None)
+_vv_live = bool(_vv_vusxx and _vv_vmfxx)
+if _vv_live:
+    _vv_gap = _vv_vusxx["rate"] - _vv_vmfxx["rate"]
+    _vv_bp = round(abs(_vv_gap) * 100)
+    _vv_d50 = abs(_vv_gap) / 100 * 50000
 _vusxx_faqs = [
     ("Is VUSXX better than VMFXX?",
-     "This week VUSXX pays more (3.98% vs 3.88% 7-day SEC yield) and costs less. The bigger long-term difference is holdings: VUSXX is nearly all Treasuries; VMFXX also holds agency debt and repurchase agreements, which can change the state-tax result."),
+     (f"This week VUSXX pays more ({_vv_vusxx['rate_apy']}% vs {_vv_vmfxx['rate_apy']}% 7-day SEC yield) and costs less." if _vv_live and _vv_gap > 0 else
+      f"This week VMFXX pays more ({_vv_vmfxx['rate_apy']}% vs {_vv_vusxx['rate_apy']}% 7-day SEC yield)." if _vv_live and _vv_gap < 0 else
+      f"This week VUSXX and VMFXX pay the same ({_vv_vusxx['rate_apy']}% 7-day SEC yield), and VUSXX costs less." if _vv_live else
+      "This week VUSXX pays more (3.98% vs 3.88% 7-day SEC yield) and costs less.") + " The bigger long-term difference is holdings: VUSXX is nearly all Treasuries; VMFXX also holds agency debt and repurchase agreements, which can change the state-tax result."),
     ("Why is VMFXX so much larger?",
      "VMFXX had $375.3 billion in assets as of Oct 31, 2026, versus $118.4 billion for VUSXX. Size doesn't decide the yield. Compare the current 7-day figures and, if you file a state income tax return, the Treasury share."),
     ("Can these funds lose money?",
@@ -2636,8 +2740,9 @@ _vusxx_tbl = (
     '<div class="tw"><table class="kv"><thead><tr>'
     "<th></th><th>VUSXX</th><th>VMFXX</th>"
     "</tr></thead><tbody>"
-    "<tr><td>7-day SEC yield (as of Nov 16, 2026)</td><td>3.98%</td><td>3.88%</td></tr>"
-    "<tr><td>Expense ratio (as of Dec 19, 2025)</td><td>0.07%</td><td>0.11%</td></tr>"
+    + (f"<tr><td>7-day SEC yield (as of {UPD_S})</td><td>{_vv_vusxx['rate_apy']}%</td><td>{_vv_vmfxx['rate_apy']}%</td></tr>" if _vv_live else
+     "<tr><td>7-day SEC yield (as of Nov 16, 2026)</td><td>3.98%</td><td>3.88%</td></tr>")
+    + "<tr><td>Expense ratio (as of Dec 19, 2025)</td><td>0.07%</td><td>0.11%</td></tr>"
     "<tr><td>Minimum</td><td>$3,000</td><td>$3,000</td></tr>"
     "<tr><td>Net assets (as of Oct 31, 2026)</td><td>$118.4 billion</td><td>$375.3 billion</td></tr>"
     "<tr><td>Weighted average maturity (as of Oct 31, 2026)</td><td>54 days</td><td>50 days</td></tr>"
@@ -2647,13 +2752,15 @@ _vusxx_body = (
     '<div class="prose">'
     '<p class="lead">VUSXX (Vanguard Treasury Money Market) and VMFXX (Vanguard Federal Money Market) are the two Vanguard money market funds people compare most. Both aim to keep a $1.00 share price, both are government money market funds, and both have a $3,000 minimum. They differ in what they hold, what they cost, and how much of the income a state can tax.</p>'
     "<p>Not tax or financial advice.</p>"
-    '<p class="upd">Updated Nov 16, 2026</p>'
+    f'<p class="upd">Updated {UPD_S}</p>'
     "<h2>This week's numbers</h2></div>"
     + _vusxx_tbl
     + '<div class="prose">'
     "<p>Yields are from each fund's Vanguard profile page. The 7-day SEC yield is already net of fees, so you can compare the two figures directly. They move every day.</p>"
-    "<p>On $50,000 for a year, the 0.10-point yield gap is about $50 before tax.</p>"
-    "<h2>What's in each fund (Oct 31, 2026)</h2>"
+    + ((f"<p>On $50,000 for a year, the {_vv_bp / 100:.2f}-point yield gap is about ${_vv_d50:,.0f} before tax.</p>" if _vv_gap != 0 else
+      "<p>On $50,000 for a year, the 0.00-point yield gap is about $0 before tax.</p>") if _vv_live else
+     "<p>On $50,000 for a year, the 0.10-point yield gap is about $50 before tax.</p>")
+    + "<h2>What's in each fund (Oct 31, 2026)</h2>"
     "<ul>"
     "<li><b>VUSXX:</b> U.S. Treasury bills 98.27%, other U.S. government obligations 1.73%, repurchase agreements 0%. Vanguard's policy is to invest in U.S. Treasury securities and in repurchase agreements fully collateralized by Treasuries, and only those repos with the Federal Reserve Bank of New York.</li>"
     "<li><b>VMFXX:</b> U.S. Treasury bills 37.68%, other U.S. government obligations 36.10%, repurchase agreements 26.22%. Its policy is to invest at least 80% in securities issued by the U.S. government and its agencies and instrumentalities, including repos collateralized by those securities or cash. Vanguard notes that some of those holdings are neither guaranteed by the U.S. Treasury nor backed by the full faith and credit of the U.S. government.</li>"
@@ -2677,9 +2784,18 @@ page("/vusxx-vs-vmfxx/",
      _vusxx_body, h1="VUSXX vs VMFXX: which Vanguard money market fund pays more?", faqs=_vusxx_faqs)
 
 # 11) I bonds vs T-bills — TreasuryDirect figures read Nov 16, 2026. Use staged rates only.
+_ib_terms = ["4-week", "8-week", "13-week", "17-week", "26-week", "52-week"]
+_ib_rows = [(t, next((r for r in SHOWN if r["name"] == "US T-Bill " + t), None)) for t in _ib_terms]
+_ib_live = [r for _, r in _ib_rows if r]
+_ib_all = len(_ib_live) == len(_ib_terms)
+_ib_52 = next((r for t, r in _ib_rows if t == "52-week" and r), None)
+if _ib_live:
+    _ib_lo = min(_ib_live, key=lambda r: r["rate"])
+    _ib_hi = max(_ib_live, key=lambda r: r["rate"])
+    _ib_range = f'{_ib_lo["rate_apy"]}% ({tbill_term(_ib_lo)}) to {_ib_hi["rate_apy"]}% ({tbill_term(_ib_hi)})'
 _ibond_faqs = [
     ("Why does the I bond rate look so much higher?",
-     "Part of the 5.51% is an inflation component that lasts six months and then gets reset. The only piece that stays with that bond for life is the 1.40% fixed rate. A 52-week T-bill at 4.496% is lower today, but that rate is locked for the full year if you hold it to maturity."),
+     "Part of the 5.51% is an inflation component that lasts six months and then gets reset. The only piece that stays with that bond for life is the 1.40% fixed rate. " + (f"A 52-week T-bill at {_ib_52['rate_apy']}% is lower today," if _ib_52 else "A 52-week T-bill at 4.496% is lower today,") + " but that rate is locked for the full year if you hold it to maturity."),
     ("What if I cash an I bond early?",
      "You must wait 12 months. If you cash in before five years, Treasury withholds the last three months of interest."),
     ("Are both state-tax free?",
@@ -2689,7 +2805,7 @@ _ibond_tbl = (
     '<div class="tw"><table class="kv"><thead><tr>'
     "<th></th><th>New I bond</th><th>Latest T-bill (investment rate)</th>"
     "</tr></thead><tbody>"
-    "<tr><td>Rate now</td><td>5.51% combined (for the first 6 months)</td><td>4.022% (4-week) to 4.496% (52-week)</td></tr>"
+    "<tr><td>Rate now</td><td>5.51% combined (for the first 6 months)</td><td>" + (_ib_range if _ib_live else "4.022% (4-week) to 4.496% (52-week)") + "</td></tr>"
     "<tr><td>What is locked</td><td>The 1.40% fixed rate, for the life of that bond</td><td>The auction rate, if you hold to maturity</td></tr>"
     "<tr><td>What can change</td><td>The inflation piece, every 6 months</td><td>Nothing, if you hold to maturity</td></tr>"
     "<tr><td>How long the cash is tied up</td><td>At least 12 months (3 months of interest lost if you cash in before 5 years)</td><td>4 to 52 weeks, or you can sell earlier</td></tr>"
@@ -2698,6 +2814,14 @@ _ibond_tbl = (
     "</tbody></table></div>"
 )
 _ibond_auctions = (
+    '<div class="tw"><table class="kv"><thead><tr>'
+    "<th>Term</th><th>Investment rate</th><th>Auction results</th><th>Issue date</th>"
+    "</tr></thead><tbody>"
+    + "".join(
+        f"<tr><td>{t}</td><td>{r['rate_apy']}%</td><td>{auction_on(r) or ''}</td><td>{(_issued_matures(r) or ('', ''))[0]}</td></tr>"
+        for t, r in _ib_rows if r)
+    + "</tbody></table></div>"
+) if _ib_all else (
     '<div class="tw"><table class="kv"><thead><tr>'
     "<th>Term</th><th>Investment rate</th><th>Auction results</th><th>Issue date</th>"
     "</tr></thead><tbody>"
@@ -2713,7 +2837,7 @@ _ibond_body = (
     '<div class="prose">'
     '<p class="lead">Series I savings bonds and Treasury bills are both Treasury obligations. Interest on both is subject to federal income tax and is not taxed by states or localities. They are not interchangeable. An I bond\'s combined rate resets every six months with inflation, and you cannot cash it for the first year. A T-bill locks a rate for a set term and can be sold before it matures.</p>'
     "<p>Not tax or financial advice.</p>"
-    '<p class="upd">Updated Nov 16, 2026</p>'
+    f'<p class="upd">Updated {UPD_S} (I bond rate verified Dec 21, 2026)</p>'
     "<h2>This week's numbers</h2></div>"
     + _ibond_tbl
     + '<div class="prose">'
@@ -2738,7 +2862,7 @@ _ibond_body = (
 )
 page("/i-bonds-vs-t-bills/",
      f"I bonds vs T-bills: which Treasury cash option pays more? ({MONTH}) | {BRAND}",
-     "A new I bond starts at 5.51% for six months. Latest T-bill investment rates run from 4.022% to 4.496%. How the rates, lockups and purchase limits differ.",
+     ("A new I bond starts at 5.51% for six months. Latest T-bill investment rates run from " + (f'{_ib_lo["rate_apy"]}% to {_ib_hi["rate_apy"]}%' if _ib_live else "4.022% to 4.496%") + ". How the rates, lockups and purchase limits differ."),
      _ibond_body, h1="I bonds vs T-bills: which Treasury cash option pays more?", faqs=_ibond_faqs)
 
 
