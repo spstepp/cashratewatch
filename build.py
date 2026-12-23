@@ -641,9 +641,9 @@ def schema_head(page_desc, items=None, faqs=None, page_url=None, page_title=None
         })
     return '<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False) + "</script>"
 
-# Wells Fargo Platinum Savings new-customer offer, read Nov 23, 2026 on wellsfargo.com/savings-cds/rates/ (location shown: CA 94105).
-WF_PROMO_DATE = "Nov 23, 2026"
-WF_PROMO_TXT = (f"On {WF_PROMO_DATE}, Wells Fargo offered new savings customers 3.50% APY (3.44% interest rate) on Platinum Savings "
+# Wells Fargo Platinum Savings new-customer offer, read Dec 22, 2026 on wellsfargo.com/savings-cds/rates/ (location shown: CA 94105).
+WF_PROMO_DATE = "Dec 22, 2026"
+WF_PROMO_TXT = (f"Checked {WF_PROMO_DATE} (Wells Fargo effective Dec 3, 2026), Wells Fargo offered new savings customers 4.00% APY (3.92% interest rate) on Platinum Savings "
                 "if they deposit and keep $25,000 or more in the new account within 30 days. The rate is variable and was shown for ZIP 94105; "
                 "Wells Fargo sets savings and CD rates by ZIP code, so check its rates page for yours. Platinum Savings has a $12 monthly fee "
                 "unless you keep a $3,500 minimum daily balance.")
@@ -1095,7 +1095,7 @@ for path, cat, h1, title, intro in CATS:
              "Savings rates are variable and can change any time."),
             ("What's the difference between APY and the interest rate?",
              "The interest rate is what the bank pays before compounding. APY (annual percentage yield) adds the effect of interest earning interest over a year, "
-             "so it's a little higher. Wells Fargo's Platinum Savings offer, for example, was 3.50% APY on a 3.44% interest rate. "
+             "so it's a little higher. Wells Fargo's Platinum Savings offer, for example, was 4.00% APY on a 3.92% interest rate. "
              "Compare savings accounts by APY. APR is a loan figure and doesn't apply to savings."),
         ]
     if path == "/savings/":
@@ -2974,10 +2974,52 @@ page("/schwab-money-market-funds/",
       "Schwab money market funds compared: SNSXX, SNOXX, SNVXX, SWTXX and SNAXX, plus minimums and tax notes."),
      _schwab_mmf_body, h1="Schwab money market funds compared: SWVXX vs SNSXX vs SNOXX vs SNVXX", faqs=_schwab_mmf_faqs)
 
-# 13) Ally vs Marcus savings — rates from each bank's page, read Nov 17, 2026. Ship staged copy as written.
+# 13) Ally vs Marcus savings — live SHOWN rates (F3 live-rate refresh, 2026-12-22 PM).
+_f3_ally = _stf_lookup("Ally Online Savings")
+_f3_marcus = _stf_lookup("Marcus by Goldman Sachs Online Savings")
+_f3_raisin = _stf_lookup("Western Alliance Bank High-Yield Savings via Raisin")
+_f3_ever = _stf_lookup("EverBank Performance Savings")
+_f3_bask = _stf_lookup("Bask Bank Savings")
+_f3_vmfxx = _stf_lookup("Vanguard Federal Money Market (VMFXX)")
+def _f3_n(r): return f'{r["rate"]:.2f}'
+def _f3_asof(r):
+    m = re.search(r"(?:as of|effective) (\d{1,2}/\d{1,2}/\d{2,4})", r.get("notes") or "")
+    return _fmt_mdy(m.group(1)) if m else _fmt_mdy(r["fetched_at"][:10])
+def _f3_cell(r, word="as of"):
+    return f'{r["rate_apy"]}% ({word} {_f3_asof(r)})' if r else ""
+def _f3_pts(a, b): return round(abs(a["rate"] - b["rate"]), 2)
+def _f3_pts_s(p): return f"{p:.2f}"
+def _f3_alts():
+    parts = []
+    if _f3_raisin: parts.append(f"Western Alliance Bank via Raisin pays {_f3_raisin['rate_apy']}% (a 90-day rate lock for new Raisin users)")
+    if _f3_ever: parts.append(("EverBank Performance Savings pays " if not parts else "EverBank Performance Savings ") + f"{_f3_ever['rate_apy']}%")
+    if _f3_bask: parts.append(("Bask Bank pays " if not parts else "Bask Bank ") + f"{_f3_bask['rate_apy']}%")
+    if not parts: return ""
+    lst = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + ", and " + parts[-1]
+    return f"As of {UPD_S}, {lst}."
+def _f3_vmfxx_s():
+    return f"VMFXX yielded {_f3_vmfxx['rate_apy']}% as of {UPD_S}. " if _f3_vmfxx else ""
+def _f3_gap_p(a, b, hold=False):
+    if not (a and b): return ""
+    p = _f3_pts(a, b)
+    if p == 0: return "<p>On $10,000 or $50,000 for a year, the gap is $0. The choice comes down to how you bank.</p>"
+    return f"<p>On $10,000 for a year, the {_f3_pts_s(p)}-point gap is about {dollars(p)}. On $50,000 it's about {dollars(p, 50000)}{', if rates hold' if hold else ''}.</p>"
+
+_am_both = bool(_f3_ally and _f3_marcus)
+_am_hi = None
+if _am_both:
+    _am_hi = "Marcus" if _f3_marcus["rate"] > _f3_ally["rate"] else ("Ally" if _f3_ally["rate"] > _f3_marcus["rate"] else None)
+_ally_faq1_tail = " Both have no monthly fees and FDIC insurance. Ally's draw is its budgeting tools; Marcus's is speed on large transfers."
+if not _am_both:
+    _ally_faq1 = "Both have no monthly fees and FDIC insurance. Ally's draw is its budgeting tools; Marcus's is speed on large transfers."
+elif _am_hi == "Marcus":
+    _ally_faq1 = f"On rate, yes this week: {_f3_marcus['rate_apy']}% vs {_f3_ally['rate_apy']}%." + _ally_faq1_tail
+elif _am_hi is None:
+    _ally_faq1 = f"On rate, they pay the same this week: {_f3_marcus['rate_apy']}%." + _ally_faq1_tail
+else:
+    _ally_faq1 = f"On rate, no this week: Ally pays {_f3_ally['rate_apy']}% vs Marcus's {_f3_marcus['rate_apy']}%." + _ally_faq1_tail
 _ally_faqs = [
-    ("Is Marcus better than Ally?",
-     "On rate, yes this week: 3.75% vs 3.20%. Both have no monthly fees and FDIC insurance. Ally's draw is its budgeting tools; Marcus's is speed on large transfers."),
+    ("Is Marcus better than Ally?", _ally_faq1),
     ("Do Ally and Marcus rates change?",
      "Yes. Both are variable and can change at any time after you open the account. We recheck them every week."),
     ("Is my money safe at Ally or Marcus?",
@@ -2987,47 +3029,74 @@ _ally_tbl = (
     '<div class="tw"><table class="kv"><thead><tr>'
     "<th></th><th>Ally Online Savings</th><th>Marcus Online Savings</th>"
     "</tr></thead><tbody>"
-    "<tr><td>APY</td><td>3.20% (as of Dec 15, 2026)</td><td>3.75% (as of Dec 15, 2026)</td></tr>"
+    f"<tr><td>APY</td><td>{_f3_cell(_f3_ally)}</td><td>{_f3_cell(_f3_marcus)}</td></tr>"
     "<tr><td>Monthly fees</td><td>None</td><td>None</td></tr>"
     "<tr><td>Minimum deposit</td><td>No minimum stated on the rate page</td><td>No minimum deposit</td></tr>"
     "<tr><td>Insurance</td><td>FDIC</td><td>FDIC</td></tr>"
     "<tr><td>Notable features</td><td>Savings \"buckets\", recurring transfers and other automatic savings tools</td><td>Same-day transfers of $100,000 or less when sent by 12 pm ET on a business day</td></tr>"
     "</tbody></table></div>"
 )
+_am_lead_rate = ""
+if _am_both:
+    _am_lead_rate = f" This week {_am_hi} pays more." if _am_hi else " This week they pay the same."
+_am_rate_li = ""
+if _am_both and _am_hi:
+    _h, _l = (_f3_marcus, _f3_ally) if _am_hi == "Marcus" else (_f3_ally, _f3_marcus)
+    _am_rate_li = f"<li><b>You want the higher rate between the two:</b> {_am_hi}, at {_h['rate_apy']}% vs {_l['rate_apy']}% this week.</li>"
 _ally_body = (
     '<div class="prose">'
-    '<p class="lead">Ally Bank and Marcus by Goldman Sachs are two of the best-known online savings accounts. Both are FDIC-insured, both have no monthly fees, and both rates are variable. This week Marcus pays more.</p>'
+    f'<p class="lead">Ally Bank and Marcus by Goldman Sachs are two of the best-known online savings accounts. Both are FDIC-insured, both have no monthly fees, and both rates are variable.{_am_lead_rate}</p>'
     "<p>Not financial advice.</p>"
-    '<p class="upd">Updated Nov 17, 2026</p>'
+    f'<p class="upd">Updated {UPD_S}</p>'
     "<h2>This week's rates</h2></div>"
     + _ally_tbl
     + '<div class="prose">'
     "<p>Rates are from each bank's own savings page. Marcus notes that maximum balance limits apply.</p>"
-    "<p>On $10,000 for a year, the 0.55-point gap is about $55. On $50,000 it's about $275.</p>"
-    "<h2>Which one fits</h2>"
+    + _f3_gap_p(_f3_ally, _f3_marcus)
+    + "<h2>Which one fits</h2>"
     "<ul>"
-    "<li><b>You want the higher rate between the two:</b> Marcus, at 3.75% vs 3.20% this week.</li>"
-    "<li><b>You like splitting savings into goals inside one account:</b> Ally's buckets do that while paying interest on the whole balance.</li>"
+    + _am_rate_li
+    + "<li><b>You like splitting savings into goals inside one account:</b> Ally's buckets do that while paying interest on the whole balance.</li>"
     "<li><b>You move large sums in and out quickly:</b> Marcus advertises same-day transfers up to $100,000.</li>"
-    '<li><b>You want the most interest overall:</b> neither tops our table. On our Nov 17 check, Western Alliance Bank via Raisin paid 4.35% (a 90-day rate lock for new Raisin users), EverBank Performance Savings 4.20%, and Bask Bank 3.90%. Before you chase a headline rate, read <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs base rate</a>.</li>'
+    + '<li><b>You want the most interest overall:</b> neither tops our table.' + (f" {_f3_alts()}" if _f3_alts() else "") + ' Before you chase a headline rate, read <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs base rate</a>.</li>'
     "</ul>"
     "<h2>Ally and Marcus vs a money market fund</h2>"
-    '<p>If your money is going to sit for a while, a Treasury money market fund at a broker can pay more than either bank. VMFXX yielded 3.88% on our last check. Money funds aren\'t FDIC-insured, though. See <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings vs money market fund</a> for the trade-offs.</p>'
+    f'<p>If your money is going to sit for a while, a Treasury money market fund at a broker can pay more than either bank. {_f3_vmfxx_s()}Money funds aren\'t FDIC-insured, though. See <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings vs money market fund</a> for the trade-offs.</p>'
     "</div>"
     + faq_block(_ally_faqs)
-    + '<div class="prose"><p>Sources: Ally Bank savings page and Marcus by Goldman Sachs savings page (both read Nov 17, 2026); other rates from the CashRate Watch Nov 17, 2026 refresh. Published by Sparta Labs. Not financial advice.</p></div>'
+    + f'<div class="prose"><p>Sources: Ally Bank savings page and Marcus by Goldman Sachs savings page; rates from the CashRate Watch {UPD_S} refresh. Published by Sparta Labs. Not financial advice.</p></div>'
     + related("/ally-vs-marcus-savings/") + RISK_EXPLAINER + NEWSLETTER
 )
+if _am_both and _am_hi:
+    _h, _l = (_f3_marcus, _f3_ally) if _am_hi == "Marcus" else (_f3_ally, _f3_marcus)
+    _ally_desc = f"{_am_hi} pays {_h['rate_apy']}% APY this week and {'Ally' if _am_hi == 'Marcus' else 'Marcus'} pays {_l['rate_apy']}%. Both are FDIC-insured with no monthly fees. How they compare, and how they stack up against higher-rate alternatives."
+elif _am_both:
+    _ally_desc = f"Ally and Marcus both pay {_f3_ally['rate_apy']}% APY this week. Both are FDIC-insured with no monthly fees. How they compare, and how they stack up against higher-rate alternatives."
+else:
+    _ally_desc = "Ally and Marcus online savings compared. Both are FDIC-insured with no monthly fees. How they compare, and how they stack up against higher-rate alternatives."
 page("/ally-vs-marcus-savings/",
      f"Ally vs Marcus: which savings account pays more? ({MONTH}) | {BRAND}",
-     "Marcus pays 3.75% APY this week and Ally pays 3.20%. Both are FDIC-insured with no monthly fees. How they compare, and how they stack up against higher-rate alternatives.",
+     _ally_desc,
      _ally_body, h1="Ally vs Marcus: which savings account pays more?", faqs=_ally_faqs)
 
 
 # ---- Capital One vs Ally savings (added 2026-11-18 daily build) ----
+_f3_cap = _stf_lookup("Capital One 360 Performance Savings")
+_ca_both = bool(_f3_cap and _f3_ally)
+_ca_tie = _ca_both and _f3_cap["rate"] == _f3_ally["rate"]
+_ca_hi = None
+if _ca_both and not _ca_tie:
+    _ca_hi = "Capital One" if _f3_cap["rate"] > _f3_ally["rate"] else "Ally"
+_coa_faq_tail = " Pick Capital One if you want branches. Pick Ally if you want buckets and savings tools in one account."
+if not _ca_both:
+    _coa_faq1 = "Pick Capital One if you want branches. Pick Ally if you want buckets and savings tools in one account."
+elif _ca_tie:
+    _coa_faq1 = f"Capital One 360 Performance Savings and Ally Online Savings pay the same rate this week: {_f3_cap['rate_apy']}% APY." + _coa_faq_tail
+else:
+    _h, _l, _hn, _ln = (_f3_cap, _f3_ally, "Capital One", "Ally") if _ca_hi == "Capital One" else (_f3_ally, _f3_cap, "Ally", "Capital One")
+    _coa_faq1 = f"{_hn} pays more this week: {_h['rate_apy']}% vs {_ln}'s {_l['rate_apy']}%." + _coa_faq_tail
 _coa_faqs = [
-    ("Is Capital One or Ally better for savings?",
-     "On rate, Capital One pays more this week: 3.35% vs Ally's 3.20%. Pick Capital One if you want branches. Pick Ally if you want buckets and savings tools in one account."),
+    ("Is Capital One or Ally better for savings?", _coa_faq1),
     ("Is Capital One 360 Performance Savings tiered?",
      "No. Capital One pays the same rate on the whole balance. Ally has balance tiers but pays the same APY in each one right now."),
     ("Do Capital One and Ally rates change?",
@@ -3039,7 +3108,7 @@ _coa_tbl = (
     '<div class="tw"><table class="kv"><thead><tr>'
     "<th></th><th>Capital One 360 Performance Savings</th><th>Ally Online Savings</th>"
     "</tr></thead><tbody>"
-    "<tr><td>APY</td><td>3.35% (effective Dec 15, 2026)</td><td>3.20% (as of Dec 15, 2026)</td></tr>"
+    f"<tr><td>APY</td><td>{_f3_cell(_f3_cap, 'effective')}</td><td>{_f3_cell(_f3_ally)}</td></tr>"
     "<tr><td>Monthly fees</td><td>$0</td><td>None</td></tr>"
     "<tr><td>Minimum balance</td><td>None</td><td>No minimum stated on the rate page</td></tr>"
     "<tr><td>Rate tiers</td><td>Same rate on the whole balance</td><td>Has balance tiers, but pays the same APY in all of them</td></tr>"
@@ -3047,40 +3116,84 @@ _coa_tbl = (
     "<tr><td>Notable features</td><td>Branches and Capital One Caf\u00e9s; multiple savings accounts for goals; automatic savings</td><td>Savings \"buckets\", boosters and round ups inside one account</td></tr>"
     "</tbody></table></div>"
 )
+if not _ca_both:
+    _coa_lead = "Both are FDIC-insured, both have no monthly fees, and both rates are variable."
+elif _ca_tie:
+    _coa_lead = (f"Capital One and Ally both pay {_f3_cap['rate_apy']}% APY this week. Both are FDIC-insured, both have no monthly fees, and both rates are variable. "
+                 "How you like to bank may matter just as much.")
+else:
+    _h, _l = (_f3_cap, _f3_ally) if _ca_hi == "Capital One" else (_f3_ally, _f3_cap)
+    _p = _f3_pts(_f3_cap, _f3_ally)
+    _coa_lead = (f"{_ca_hi} pays {_h['rate_apy']}% APY this week and {'Ally' if _ca_hi == 'Capital One' else 'Capital One'} pays {_l['rate_apy']}%, so {_ca_hi} is ahead by {_f3_pts_s(_p)} points. "
+                 "Both are FDIC-insured, both have no monthly fees, and both rates are variable. "
+                 + (f"{_ca_hi} pays a little more right now, but the gap is small, so how you like to bank may matter just as much." if _p < 0.5
+                    else f"{_ca_hi} pays more right now."))
+_coa_gap_p = ""
+if _ca_both:
+    if _ca_tie:
+        _coa_gap_p = "<p>On $10,000 or $50,000 for a year, the gap is $0. The choice comes down to how you bank.</p>"
+    else:
+        _p = _f3_pts(_f3_cap, _f3_ally)
+        _coa_gap_p = f"<p>The {_f3_pts_s(_p)}-point gap is about {dollars(_p)} a year on $10,000 and {dollars(_p, 50000)} on $50,000.</p>"
+_coa_raisin = ""
+if _f3_raisin and _ca_both:
+    _lo = min(_f3_cap["rate"], _f3_ally["rate"])
+    _rp = round(_f3_raisin["rate"] - _lo, 2)
+    if _rp > 0:
+        _coa_raisin = f" The {_f3_pts_s(_rp)}-point gap to Raisin is about {dollars(_rp)} a year on $10,000 and {dollars(_rp, 50000)} on $50,000, if rates hold."
 _coa_body = (
     '<div class="prose">'
-    '<p class="lead">Capital One pays 3.35% APY this week and Ally pays 3.20%, so Capital One is ahead by 0.15 points. Both are FDIC-insured, both have no monthly fees, and both rates are variable. Capital One pays a little more right now, but the gap is small, so how you like to bank may matter just as much.</p>'
+    f'<p class="lead">{_coa_lead}</p>'
     "<p>Not financial advice.</p>"
-    '<p class="upd">Updated Nov 18, 2026</p>'
+    f'<p class="upd">Updated {UPD_S}</p>'
     "<h2>This week's rates</h2></div>"
     + _coa_tbl
     + '<div class="prose">'
-    "<p>Rates are from each bank's own savings page. Capital One's 3.35% is from Dec 15, 2026; confirm the current rate on its page.</p>"
-    "<p>The 0.15-point gap is about $15 a year on $10,000 and $75 on $50,000.</p>"
-    "<h2>Which one fits</h2>"
+    + ("<p>Rates are from each bank's own savings page. " + (f"Capital One's {_f3_cap['rate_apy']}% is from {_f3_asof(_f3_cap)}; confirm the current rate on its page." if _f3_cap else "") + "</p>")
+    + _coa_gap_p
+    + "<h2>Which one fits</h2>"
     "<ul>"
     "<li><b>You want a branch or in-person help:</b> Capital One has branches and Caf\u00e9s. Ally is online only.</li>"
     "<li><b>You want ATM access to savings:</b> neither gives it directly. Capital One says you have to move money to checking first.</li>"
     "<li><b>You like splitting savings into goals:</b> Ally does it with buckets inside one account. Capital One lets you open several savings accounts.</li>"
     "<li><b>You already bank at Discover:</b> Capital One notes that Discover Bank deposits opened on or after May 18, 2025 count with your other Capital One deposits for FDIC limits.</li>"
-    '<li><b>You want the most interest:</b> neither tops our table. On our Nov 17 check, Western Alliance Bank via Raisin paid 4.35% (a 90-day rate lock for new Raisin users), EverBank Performance Savings 4.20%, and Bask Bank 3.90%. The 1.15-point gap to Raisin is about $115 a year on $10,000 and $575 on $50,000, if rates hold. Before you chase a headline rate, read <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs base rate</a>.</li>'
+    + '<li><b>You want the most interest:</b> neither tops our table.' + (f" {_f3_alts()}" if _f3_alts() else "") + _coa_raisin + ' Before you chase a headline rate, read <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs base rate</a>.</li>'
     "</ul>"
     "<h2>Capital One and Ally vs a money market fund</h2>"
-    '<p>If your money will sit for a while, a money market fund at a broker can pay more than either bank. VMFXX yielded 3.88% on our last check. Money funds aren\'t FDIC-insured, though. See <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings vs money market fund</a> for the trade-offs.</p>'
+    f'<p>If your money will sit for a while, a money market fund at a broker can pay more than either bank. {_f3_vmfxx_s()}Money funds aren\'t FDIC-insured, though. See <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings vs money market fund</a> for the trade-offs.</p>'
     "</div>"
     + faq_block(_coa_faqs)
-    + '<div class="prose"><p>Sources: Ally Bank savings page and Capital One 360 Performance Savings page (both read Nov 18, 2026; Capital One rate as read Nov 17, 2026); other rates from the CashRate Watch Nov 17, 2026 refresh. Published by Sparta Labs. Not financial advice.</p></div>'
+    + f'<div class="prose"><p>Sources: Ally Bank savings page and Capital One 360 Performance Savings page; rates from the CashRate Watch {UPD_S} refresh. Published by Sparta Labs. Not financial advice.</p></div>'
     + related("/capital-one-vs-ally-savings/") + RISK_EXPLAINER + NEWSLETTER
 )
+if not _ca_both:
+    _coa_desc = "Capital One 360 Performance Savings and Ally Online Savings compared. Both are FDIC-insured with no monthly fees. How they differ, and higher-rate options."
+elif _ca_tie:
+    _coa_desc = f"Capital One 360 Performance Savings and Ally Online Savings both pay {_f3_cap['rate_apy']}% APY as of {UPD_S}. Features, transfers, and alternatives compared."
+else:
+    _coa_desc = f"Capital One 360 pays {_f3_cap['rate_apy']}% APY vs Ally's {_f3_ally['rate_apy']}% as of {UPD_S}. Features, transfers, and higher-paying alternatives compared."
 page("/capital-one-vs-ally-savings/",
      f"Capital One vs Ally savings: which one should you pick? ({MONTH}) | {BRAND}",
-     "Capital One 360 Performance Savings pays 3.35% APY this week and Ally pays 3.20%. Both are FDIC-insured with no monthly fees. How they differ, and higher-rate options.",
+     _coa_desc,
      _coa_body, h1="Capital One vs Ally savings: which one should you pick?", faqs=_coa_faqs)
 
 # ---- Amex vs Marcus savings (added 2026-11-18 daily build) ----
+_f3_amex = _stf_lookup("American Express High Yield Savings")
+_xm_both = bool(_f3_amex and _f3_marcus)
+_xm_hi = None
+if _xm_both:
+    _xm_hi = "Marcus" if _f3_marcus["rate"] > _f3_amex["rate"] else ("Amex" if _f3_amex["rate"] > _f3_marcus["rate"] else None)
+_amx_faq_tail = " Both have no fees, no minimum and FDIC insurance. Amex's draw is 24/7 phone support; Marcus's is same-day transfers."
+if not _xm_both:
+    _amx_faq1 = "Both have no fees, no minimum and FDIC insurance. Amex's draw is 24/7 phone support; Marcus's is same-day transfers."
+elif _xm_hi == "Marcus":
+    _amx_faq1 = f"On rate, yes this week: {_f3_marcus['rate_apy']}% vs {_f3_amex['rate_apy']}%." + _amx_faq_tail
+elif _xm_hi is None:
+    _amx_faq1 = f"On rate, they pay the same this week: {_f3_marcus['rate_apy']}%." + _amx_faq_tail
+else:
+    _amx_faq1 = f"On rate, no this week: Amex pays {_f3_amex['rate_apy']}% vs Marcus's {_f3_marcus['rate_apy']}%." + _amx_faq_tail
 _amx_faqs = [
-    ("Is Marcus better than Amex for savings?",
-     "On rate, yes this week: 3.75% vs 3.35%. Both have no fees, no minimum and FDIC insurance. Amex's draw is 24/7 phone support; Marcus's is same-day transfers."),
+    ("Is Marcus better than Amex for savings?", _amx_faq1),
     ("Does Amex High Yield Savings have a minimum?",
      "No. Amex says there is no minimum balance to open the account, avoid fees, or earn the APY."),
     ("Do Amex and Marcus rates change?",
@@ -3092,41 +3205,64 @@ _amx_tbl = (
     '<div class="tw"><table class="kv"><thead><tr>'
     "<th></th><th>American Express High Yield Savings</th><th>Marcus Online Savings</th>"
     "</tr></thead><tbody>"
-    "<tr><td>APY</td><td>3.35% (as of Dec 15, 2026)</td><td>3.75% (as of Dec 15, 2026)</td></tr>"
+    f"<tr><td>APY</td><td>{_f3_cell(_f3_amex)}</td><td>{_f3_cell(_f3_marcus)}</td></tr>"
     "<tr><td>Monthly fees</td><td>None</td><td>None</td></tr>"
     "<tr><td>Minimum deposit</td><td>No minimum balance</td><td>No minimum deposit</td></tr>"
     "<tr><td>Insurance</td><td>FDIC</td><td>FDIC</td></tr>"
     "<tr><td>Notable features</td><td>24/7 phone support; CDs up to five years at the same bank</td><td>Same-day transfers of $100,000 or less when sent by 12 pm ET on a business day</td></tr>"
     "</tbody></table></div>"
 )
+_xm_lead_rate = ""
+if _xm_both:
+    _xm_lead_rate = f" This week {_xm_hi} pays more." if _xm_hi else " This week they pay the same."
+_xm_rate_li = ""
+if _xm_both and _xm_hi:
+    _h, _l = (_f3_marcus, _f3_amex) if _xm_hi == "Marcus" else (_f3_amex, _f3_marcus)
+    _xm_rate_li = f"<li><b>You want the higher rate between the two:</b> {_xm_hi}, at {_h['rate_apy']}% vs {_l['rate_apy']}% this week.</li>"
+_xm_raisin = ""
+if _f3_raisin and _f3_marcus:
+    _rp = round(_f3_raisin["rate"] - _f3_marcus["rate"], 2)
+    if _rp > 0:
+        _xm_raisin = f" Even Marcus trails Raisin by {_f3_pts_s(_rp)} points, about {dollars(_rp)} a year on $10,000."
+    elif _rp == 0:
+        _xm_raisin = " Marcus pays the same as Raisin this week."
+    else:
+        _xm_raisin = f" Marcus pays {_f3_pts_s(-_rp)} points more than Raisin this week."
 _amx_body = (
     '<div class="prose">'
-    '<p class="lead">American Express High Yield Savings and Marcus by Goldman Sachs are two big-name online savings accounts. Both are FDIC-insured, both have no monthly fees and no minimum, and both rates are variable. This week Marcus pays more.</p>'
+    f'<p class="lead">American Express High Yield Savings and Marcus by Goldman Sachs are two big-name online savings accounts. Both are FDIC-insured, both have no monthly fees and no minimum, and both rates are variable.{_xm_lead_rate}</p>'
     "<p>Not financial advice.</p>"
-    '<p class="upd">Updated Nov 18, 2026</p>'
+    f'<p class="upd">Updated {UPD_S}</p>'
     "<h2>This week's rates</h2></div>"
     + _amx_tbl
     + '<div class="prose">'
-    "<p>Rates are from each bank's own savings page. Amex's 3.35% is from Dec 15, 2026; confirm the current rate on its page. Marcus notes that maximum balance limits apply.</p>"
-    "<p>On $10,000 for a year, the 0.40-point gap is about $40. On $50,000 it's about $200.</p>"
-    "<h2>Which one fits</h2>"
+    + "<p>Rates are from each bank's own savings page. " + (f"Amex's {_f3_amex['rate_apy']}% is from {_f3_asof(_f3_amex)}; confirm the current rate on its page. " if _f3_amex else "") + "Marcus notes that maximum balance limits apply.</p>"
+    + _f3_gap_p(_f3_amex, _f3_marcus)
+    + "<h2>Which one fits</h2>"
     "<ul>"
-    "<li><b>You want the higher rate between the two:</b> Marcus, at 3.75% vs 3.35% this week.</li>"
-    "<li><b>You want to talk to someone at any hour:</b> Amex has 24/7 phone support.</li>"
+    + _xm_rate_li
+    + "<li><b>You want to talk to someone at any hour:</b> Amex has 24/7 phone support.</li>"
     "<li><b>You move large sums quickly:</b> Marcus processes transfers of $100,000 or less the same day if sent by 12 pm ET on a business day. Amex transfers sent after 7 pm ET start the next business day.</li>"
     "<li><b>You have a friend at Marcus:</b> Marcus says a referral can give you both a 1.00% rate boost for 3 months.</li>"
-    '<li><b>You want the most interest:</b> neither tops our table. On our Nov 17 check, Western Alliance Bank via Raisin paid 4.35% (a 90-day rate lock for new Raisin users), EverBank Performance Savings 4.20%, and Bask Bank 3.90%. Even Marcus trails Raisin by 0.85 points, about $85 a year on $10,000. Before you chase a headline rate, read <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs base rate</a>.</li>'
+    + '<li><b>You want the most interest:</b> neither tops our table.' + (f" {_f3_alts()}" if _f3_alts() else "") + _xm_raisin + ' Before you chase a headline rate, read <a href="/high-yield-savings-promo-vs-base-rate/">promo rate vs base rate</a>.</li>'
     "</ul>"
     "<h2>Amex and Marcus vs a money market fund</h2>"
-    '<p>If your money will sit for a while, a money market fund at a broker can pay more than either bank. VMFXX yielded 3.88% on our last check. Money funds aren\'t FDIC-insured, though. See <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings vs money market fund</a> for the trade-offs.</p>'
+    f'<p>If your money will sit for a while, a money market fund at a broker can pay more than either bank. {_f3_vmfxx_s()}Money funds aren\'t FDIC-insured, though. See <a href="/high-yield-savings-vs-money-market-fund/">high-yield savings vs money market fund</a> for the trade-offs.</p>'
     "</div>"
     + faq_block(_amx_faqs)
-    + '<div class="prose"><p>Sources: Marcus by Goldman Sachs savings page and American Express savings page (both read Nov 18, 2026; Amex rate as read Nov 17, 2026); other rates from the CashRate Watch Nov 17, 2026 refresh. Published by Sparta Labs. Not financial advice.</p></div>'
+    + f'<div class="prose"><p>Sources: Marcus by Goldman Sachs savings page and American Express savings page; rates from the CashRate Watch {UPD_S} refresh. Published by Sparta Labs. Not financial advice.</p></div>'
     + related("/amex-vs-marcus-savings/") + RISK_EXPLAINER + NEWSLETTER
 )
+if _xm_both and _xm_hi:
+    _h, _l = (_f3_marcus, _f3_amex) if _xm_hi == "Marcus" else (_f3_amex, _f3_marcus)
+    _amx_desc = f"{_xm_hi if _xm_hi == 'Marcus' else 'American Express'} pays {_h['rate_apy']}% APY this week and {'American Express' if _xm_hi == 'Marcus' else 'Marcus'} pays {_l['rate_apy']}%. Both are FDIC-insured with no monthly fees or minimum. How they compare, and higher-rate options."
+elif _xm_both:
+    _amx_desc = f"Marcus and American Express both pay {_f3_marcus['rate_apy']}% APY this week. Both are FDIC-insured with no monthly fees or minimum. How they compare, and higher-rate options."
+else:
+    _amx_desc = "Marcus and American Express savings compared. Both are FDIC-insured with no monthly fees or minimum. How they compare, and higher-rate options."
 page("/amex-vs-marcus-savings/",
      f"Amex vs Marcus: which savings account pays more? ({MONTH}) | {BRAND}",
-     "Marcus pays 3.75% APY this week and American Express pays 3.35%. Both are FDIC-insured with no monthly fees or minimum. How they compare, and higher-rate options.",
+     _amx_desc,
      _amx_body, h1="Amex vs Marcus: which savings account pays more?", faqs=_amx_faqs)
 
 
@@ -5808,8 +5944,8 @@ page("/everbank-vs-synchrony-savings/",
 srcs = sorted({re.sub(r"^https?://([^/]+).*", r"\1", r["source_url"]) for r in SHOWN})
 page("/about/", f"About {BRAND}", f"{BRAND} is a weekly-updated comparison of where US savers can park cash, with plain risk labels.",
  f"""<div class="prose"><p class="lead">{BRAND} answers one question: where should cash sit this week?</p>
-<p>Every week we check the published rates for high-yield savings accounts, money market funds, broker cash programs, US Treasury bill auctions and USDC rewards. We put them in one table with a plain risk label, so you can see the trade-off between yield and safety at a glance.</p>
-<h2>How we collect rates</h2><ul><li>Each rate is read from the provider's public website or official data, for example the US Treasury's FiscalData API for T-bills. Every row links to its source.</li>
+<p>Every week we check the published rates for <a href="/savings/">high-yield savings accounts</a>, <a href="/money-market/">money market funds</a>, <a href="/broker-cash/">broker cash accounts</a>, <a href="/treasury-bills/">T-bill auctions</a>, <a href="/cd-rates/">CDs</a>, and <a href="/usdc-rewards/">USDC rewards</a>. We put them in one table with a plain risk label, so you can see the trade-off between yield and safety at a glance.</p>
+<h2>How we collect rates</h2><ul><li>Each rate is read from the provider's public website or official data, for example TreasuryDirect for US Treasury bill auctions. Every row links to its source.</li>
 <li>If we can't read a rate directly, we leave it out. We never estimate or fill in a number.</li><li>Promotional rates, balance tiers and subscription requirements are noted under each name.</li></ul>
 <h2>Who publishes {BRAND}</h2><p>{BRAND} is an independent publication by {PUBLISHER}. We're not owned by any bank, broker or crypto exchange.</p>
 <p>Questions or corrections: {EMAIL_HTML}.</p></div>""", h1=f"About {BRAND}")
