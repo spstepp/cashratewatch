@@ -2417,29 +2417,47 @@ page("/state-tax-free-money-market-funds/",
      "Money market fund yields can drift apart after state tax. This week's after-tax math for VUSXX, SNSXX, SPAXX and more, using 2025 tax data.",
      _stf_body, h1="State-tax-free money market funds: VUSXX, SNSXX and what you keep after state tax", faqs=_stf_faqs)
 
+# FDLXX vs SPAXX refresh (Tina, 2026-12-23). FDLXX 7-day yield read Dec 22, 2026; SPAXX from SHOWN.
+_fdlxx_apy = 3.81
+_fx_spaxx = get("Fidelity Government Money Market (SPAXX)")
+_spaxx_apy = _fx_spaxx["rate"] if _fx_spaxx else None
+_fx_gov_f, _fx_gov_s = 0.9867, 0.5090   # 2025 income from US government securities; FDLXX met the CA/CT/NY 50% test, SPAXX did not
+def _fx_pct(x):
+    return f"{x:.2f}%"
+if _spaxx_apy is not None:
+    _fx_k5f = _fdlxx_apy * (1 - 0.05 * (1 - _fx_gov_f))
+    _fx_k5s = _spaxx_apy * (1 - 0.05 * (1 - _fx_gov_s))
+    _fx_k9f = _fdlxx_apy * (1 - 0.093 * (1 - _fx_gov_f))
+    _fx_k9s = _spaxx_apy * (1 - 0.093)
+    _fx_d0 = (_fdlxx_apy - _spaxx_apy) / 100 * 50000
+    _fx_d5 = (_fx_k5f - _fx_k5s) / 100 * 50000
+    _fx_d9 = (_fx_k9f - _fx_k9s) / 100 * 50000
+    _fx_s = _fx_pct(_spaxx_apy)
+else:
+    _fx_s = "n/a"
 _fdlxx_tbl = kv_table(
     ["", "FDLXX", "SPAXX"],
     [
-        ["7-day yield (as of Dec 13, 2026)", "3.77%", "3.69%"],
+        ["7-day yield (as of Dec 22, 2026)", _fx_pct(_fdlxx_apy), _fx_s],
         ["Expense ratio", "0.42%", "0.42%"],
         ["Minimum", "$0", "$0"],
         ["2025 income from US government securities", "98.67%", "50.90%"],
         ["Met the CA/CT/NY 50% test for 2025?", "Yes", "No"],
-        ["Kept in a state with no income tax", "<b>3.77%</b>", "<b>3.69%</b>"],
-        ["Kept at a 5% state tax (example)", "<b>3.77%</b>", "<b>3.60%</b>"],
-        ["Kept at 9.3% in CA, CT or NY (example)", "<b>3.77%</b>", "<b>3.35%</b>"],
+        ["Kept in a state with no income tax", f"<b>{_fx_pct(_fdlxx_apy)}</b>", f"<b>{_fx_s}</b>"],
+        ["Kept at a 5% state tax (example)", f"<b>{_fx_pct(_fx_k5f)}</b>" if _spaxx_apy is not None else "<b>n/a</b>", f"<b>{_fx_pct(_fx_k5s)}</b>" if _spaxx_apy is not None else "<b>n/a</b>"],
+        ["Kept at 9.3% in CA, CT or NY (example)", f"<b>{_fx_pct(_fdlxx_apy)}</b>", f"<b>{_fx_pct(_fx_k9s)}</b>" if _spaxx_apy is not None else "<b>n/a</b>"],
     ],
 )
 _fdlxx_body = (
     '<div class="prose">'
     '<p class="lead">SPAXX (Fidelity Government Money Market) is the cash fund many Fidelity customers end up holding. FDLXX (Fidelity Treasury Only Money Market) charges the same 0.42% expense ratio, has the same $0 minimum, and this week pays a little more. The bigger gap shows up at tax time: FDLXX holds almost nothing but US Treasuries, while SPAXX also holds agency debt and repurchase agreements, and that changes how much of its income your state can tax.</p>'
     '<p>Not tax or financial advice. Your state\'s rules and your own tax rate decide the real number.</p>'
-    '<p class="upd">Updated Dec 14, 2026</p>'
+    f'<p class="upd">Updated {UPD_S}</p>'
     '<h2>The numbers this week</h2></div>'
     + _fdlxx_tbl
     + '<div class="prose">'
-    '<p>On $50,000 for a year at these yields, before federal tax, that is roughly $40 more with FDLXX in a no-tax state, about $84 more at a 5% state rate, and about $209 more at 9.3% in California, Connecticut or New York.</p>'
-    '<h2>Why the gap is bigger in California, Connecticut and New York</h2>'
+    + (f'<p>On $50,000 for a year at these yields, before federal tax, that is roughly ${_fx_d0:,.0f} more with FDLXX in a no-tax state, about ${_fx_d5:,.0f} more at a 5% state rate, and about ${_fx_d9:,.0f} more at 9.3% in California, Connecticut or New York.</p>' if _spaxx_apy is not None else "")
+    + '<h2>Why the gap is bigger in California, Connecticut and New York</h2>'
     '<p>Most states exempt the part of a fund\'s dividends that came from US government securities. California, Connecticut and New York add a condition: at least 50% of the fund\'s assets must be in US government obligations at the end of each quarter. Fidelity reported that SPAXX did not meet that test for 2025, so in those three states all of its 2025 dividends are state-taxable, not just half. FDLXX met it.</p>'
     '<h2>What\'s in each fund (Oct 31, 2026)</h2>'
     '<ul>'
@@ -2460,7 +2478,7 @@ _fdlxx_body = (
     '<li><a href="/best-money-market-funds/">Best money market funds this week</a></li>'
     '<li><a href="/t-bills-vs-money-market-funds/">T-bills vs money market funds</a></li>'
     '</ul>'
-    '<p>Sources: Fidelity fund pages for FDLXX and SPAXX (yields as of Dec 13, 2026; holdings as of Oct 31, 2026); Fidelity, "2025 Percentage of Income from U.S. Government Securities." Yields change daily; the 2025 percentages change once a year.</p>'
+    f'<p>Sources: Fidelity fund pages for FDLXX (yield as of Dec 22, 2026) and SPAXX (yield from the CashRate Watch {UPD_S} refresh; holdings as of Oct 31, 2026); Fidelity, "2025 Percentage of Income from U.S. Government Securities." Yields change daily; the 2025 percentages change once a year.</p>'
     '</div>'
     + related("/fdlxx-vs-spaxx/") + RISK_EXPLAINER + NEWSLETTER
 )
@@ -2471,7 +2489,7 @@ _fx_v = (f"Vanguard fund with a 0.07% expense ratio, $3,000 minimum, and {_fx_vu
 _fdlxx_faqs = [
     ("How does FDLXX compare to VUSXX?",
      "Both are Treasury-only money market funds that passed the 2025 California, Connecticut, and New York 50% US-government asset test (FDLXX 98.67%, VUSXX 100%). "
-     "FDLXX is a Fidelity fund with a 0.42% expense ratio, $0 minimum, and 3.77% 7-day yield (as of Dec 13, 2026). "
+     f"FDLXX is a Fidelity fund with a 0.42% expense ratio, $0 minimum, and {_fx_pct(_fdlxx_apy)} 7-day yield (as of Dec 22, 2026). "
      f"VUSXX is a {_fx_v}. "
      "Vanguard's lower fee usually gives VUSXX a higher yield, while FDLXX fits inside a Fidelity account with no $3,000 minimum."),
     ("Is FDLXX exempt from state income tax?",
@@ -2494,7 +2512,8 @@ _fdlxx_body = _fdlxx_body.replace(faq_placeholder := (related("/fdlxx-vs-spaxx/"
                                   faq_block(_fdlxx_faqs) + related("/fdlxx-vs-spaxx/") + RISK_EXPLAINER, 1)
 page("/fdlxx-vs-spaxx/",
      f"FDLXX vs SPAXX: which Fidelity money market fund keeps more after state tax? ({MONTH}) | {BRAND}",
-     "FDLXX and SPAXX charge the same fee, but FDLXX keeps more after state tax this week, especially in California, Connecticut and New York.",
+     (f"FDLXX ({_fx_pct(_fdlxx_apy)}) vs SPAXX ({_spaxx_apy:.2f}%): same 0.42% fee, but FDLXX keeps more after state tax in CA, CT, and NY. Updated {UPD_S}." if _spaxx_apy is not None
+      else f"FDLXX ({_fx_pct(_fdlxx_apy)}) vs SPAXX: same 0.42% fee, but FDLXX keeps more after state tax in CA, CT, and NY. Updated {UPD_S}."),
      _fdlxx_body, h1="FDLXX vs SPAXX: which Fidelity money market fund keeps more after state tax?", faqs=_fdlxx_faqs)
 
 _sg_rows = {k: next((r for r in SHOWN if r["name"] == n), None) for k, n in [
@@ -2804,14 +2823,20 @@ _vusxx_body = (
     "<p>Both funds are SIPC-covered as brokerage holdings, not FDIC-insured.</p>"
     "<h2>Which one fits</h2>"
     "<ul>"
-    "<li><b>You want the higher yield and almost all Treasuries:</b> VUSXX paid more this week and costs less (0.07% vs 0.11%).</li>"
+    "<li><b>You want the higher yield and almost all Treasuries:</b> " + (
+        "VUSXX paid more this week and costs less (0.07% vs 0.11%)." if not _vv_live or _vv_gap > 0 else
+        "VUSXX and VMFXX pay the same this week, and VUSXX costs less (0.07% vs 0.11%)." if _vv_gap == 0 else
+        "VMFXX paid slightly more this week, though VUSXX costs less (0.07% vs 0.11%) and holds almost all Treasuries.") + "</li>"
     '<li><b>You live in a state with an income tax:</b> Treasury interest is often exempt from state tax; repo and agency income usually is not. VUSXX is almost entirely Treasuries, so more of its dividends typically qualify. VMFXX\'s large repo and agency slice usually means a smaller exemption. The after-tax math is on <a href="/state-tax-free-money-market-funds/">state-tax-free money market funds</a>.</li>'
-    "<li><b>You already hold VMFXX in a tax-advantaged account (IRA, 401(k)):</b> state tax doesn't apply, so the question is the yield gap, a tenth of a point this week.</li>"
+    "<li><b>You already hold VMFXX in a tax-advantaged account (IRA, 401(k)):</b> " + (
+        f"state tax doesn't apply, so the question is the {_vv_bp / 100:.2f}-point yield gap." if _vv_live and _vv_gap != 0 else
+        "state tax doesn't apply, and both funds yield the same this week." if _vv_live else
+        "state tax doesn't apply, so the question is the yield gap.") + "</li>"
     '<li><b>You\'re choosing at Fidelity or Schwab instead:</b> see <a href="/fdlxx-vs-spaxx/">FDLXX vs SPAXX</a> or <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a>.</li>'
     "</ul>"
     "</div>"
     + faq_block(_vusxx_faqs)
-    + '<div class="prose"><p>Sources: Vanguard VUSXX page and Vanguard VMFXX page (yields as of Dec 14, 2026; other fund details read Nov 16, 2026). Published by Sparta Labs. Not financial advice.</p></div>'
+    + f'<div class="prose"><p>Sources: Vanguard VUSXX page and Vanguard VMFXX page (yields from the CashRate Watch {UPD_S} refresh; other fund details read Nov 16, 2026). Published by Sparta Labs. Not financial advice.</p></div>'
     + related("/vusxx-vs-vmfxx/") + RISK_EXPLAINER + NEWSLETTER
 )
 page("/vusxx-vs-vmfxx/",
