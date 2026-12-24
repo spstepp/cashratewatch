@@ -2413,8 +2413,8 @@ _stf_body = (
     + faq_block(_stf_faqs) + related("/state-tax-free-money-market-funds/") + RISK_EXPLAINER + NEWSLETTER
 )
 page("/state-tax-free-money-market-funds/",
-     f"State-tax-free money market funds: VUSXX, SNSXX and what you keep after state tax ({MONTH}) | {BRAND}",
-     "Money market fund yields can drift apart after state tax. This week's after-tax math for VUSXX, SNSXX, SPAXX and more, using 2025 tax data.",
+     f"State-Tax-Free Money Market Funds ({UPD_S}) | {BRAND}",
+     f"VUSXX: 100% US gov income in 2025 (meets CA/CT/NY rule); SPAXX: 50.90%. After-tax yields for VUSXX, SNSXX, SPAXX and more, updated {UPD_S}.",
      _stf_body, h1="State-tax-free money market funds: VUSXX, SNSXX and what you keep after state tax", faqs=_stf_faqs)
 
 # FDLXX vs SPAXX refresh (Tina, 2026-12-23). FDLXX 7-day yield read Dec 22, 2026; SPAXX from SHOWN.
@@ -2592,8 +2592,8 @@ _sgov_mm_faqs = [
 _sgov_body = _sgov_body.replace(related("/sgov-vs-money-market-funds/") + RISK_EXPLAINER,
                                faq_block(_sgov_mm_faqs) + related("/sgov-vs-money-market-funds/") + RISK_EXPLAINER, 1)
 page("/sgov-vs-money-market-funds/",
-     f"SGOV vs money market funds: where should idle cash sit? ({MONTH}) | {BRAND}",
-     "SGOV and money market funds such as VUSXX, SPAXX and SWVXX do a similar job. This week's yields, how trading and price differ, and how state tax comes in.",
+     f"SGOV vs Money Market Funds ({UPD_S}) | {BRAND}",
+     (f"SGOV (4.01% SEC yield) vs VUSXX ({float(_sg_v['rate_apy']):.2f}%) and SPAXX ({float(_sg_s['rate_apy']):.2f}%), checked {UPD_S}. State-tax rules, fees, and liquidity compared." if (_sg_v and _sg_s) else f"SGOV vs money market funds (VUSXX, SPAXX), checked {UPD_S}. State-tax rules, fees, and liquidity compared."),
      _sgov_body, h1="SGOV vs money market funds: where should idle cash sit?", faqs=_sgov_mm_faqs)
 
 
@@ -2823,7 +2823,7 @@ _vusxx_body = (
     "<p>Both funds are SIPC-covered as brokerage holdings, not FDIC-insured.</p>"
     "<h2>Which one fits</h2>"
     "<ul>"
-    "<li><b>You want the higher yield and almost all Treasuries:</b> " + (
+    "<li><b>" + ("You want the higher yield and almost all Treasuries:" if not _vv_live or _vv_gap > 0 else "You want almost all Treasuries and a lower fee:") + "</b> " + (
         "VUSXX paid more this week and costs less (0.07% vs 0.11%)." if not _vv_live or _vv_gap > 0 else
         "VUSXX and VMFXX pay the same this week, and VUSXX costs less (0.07% vs 0.11%)." if _vv_gap == 0 else
         "VMFXX paid slightly more this week, though VUSXX costs less (0.07% vs 0.11%) and holds almost all Treasuries.") + "</li>"
@@ -2840,8 +2840,8 @@ _vusxx_body = (
     + related("/vusxx-vs-vmfxx/") + RISK_EXPLAINER + NEWSLETTER
 )
 page("/vusxx-vs-vmfxx/",
-     f"VUSXX vs VMFXX: which Vanguard money market fund pays more? ({MONTH}) | {BRAND}",
-     "VUSXX and VMFXX are Vanguard's Treasury and Federal money market funds. This week's 7-day yields, fees, holdings, and how state tax comes in.",
+     f"VUSXX vs VMFXX: Vanguard Yields ({UPD_S}) | {BRAND}",
+     (f"VUSXX ({_vv_vusxx['rate_apy']}%) vs VMFXX ({_vv_vmfxx['rate_apy']}%): 7-day yields as of {UPD_S}, 0.07% vs 0.11% fees, Treasury share, and state tax rules." if _vv_live else f"VUSXX vs VMFXX: Vanguard Treasury and Federal money market 7-day yields, fees, holdings, and state tax rules as of {UPD_S}."),
      _vusxx_body, h1="VUSXX vs VMFXX: which Vanguard money market fund pays more?", faqs=_vusxx_faqs)
 
 # 11) I bonds vs T-bills — TreasuryDirect figures read Nov 16, 2026. Use staged rates only.
@@ -2907,11 +2907,11 @@ _ibond_body = (
     "</ul>"
     "</div>"
     + faq_block(_ibond_faqs)
-    + '<div class="prose"><p>Sources: TreasuryDirect I bond interest-rate page and TreasuryDirect I bonds page (read Dec 21, 2026), TreasuryDirect Treasury bills page (read Nov 16, 2026), and TreasuryDirect auction results (read Dec 15, 2026). Published by Sparta Labs. Not financial advice.</p></div>'
+    + f'<div class="prose"><p>Sources: TreasuryDirect I bond interest-rate page and TreasuryDirect I bonds page (read Dec 21, 2026), TreasuryDirect Treasury bills page (read Nov 16, 2026), and TreasuryDirect auction results (read {UPD_S}). Published by Sparta Labs. Not financial advice.</p></div>'
     + related("/i-bonds-vs-t-bills/") + RISK_EXPLAINER + NEWSLETTER
 )
 page("/i-bonds-vs-t-bills/",
-     f"I bonds vs T-bills: which Treasury cash option pays more? ({MONTH}) | {BRAND}",
+     (f"I Bonds vs T-Bills: 5.51% vs {float(_ib_hi['rate_apy']):.2f}% ({UPD_S}) | {BRAND}" if _ib_live else f"I Bonds vs T-Bills: Rates & Lockups ({UPD_S}) | {BRAND}"),
      ("A new I bond starts at 5.51% for six months. " + (f'Latest T-bill investment rates run from {_ib_lo["rate_apy"]}% to {_ib_hi["rate_apy"]}%. ' if _ib_live else "") + "How the rates, lockups and purchase limits differ."),
      _ibond_body, h1="I bonds vs T-bills: which Treasury cash option pays more?", faqs=_ibond_faqs)
 
