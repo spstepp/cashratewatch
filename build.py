@@ -1259,8 +1259,8 @@ body = f"""{upd(len(bc) + len(mm))}{f5_bc_answer(bc) if bc and mm else ""}<div c
 <h2>Money market funds you can buy instead</h2></div>{table(mm, filters=False)}{TABLE_NOTE}<div class="prose">
 <p>Money market funds are SIPC-covered securities, not FDIC deposits; see the risk labels below. Some funds have minimums (Vanguard's are $3,000, except VMFXX used as the brokerage settlement fund, which has none).</p>
 <p>Related: <a href="/spaxx-vs-vmfxx-vs-swvxx/">SPAXX vs VMFXX vs SWVXX</a> and the <a href="/best-money-market-funds/">Vanguard vs Schwab vs Fidelity money market fund hub</a>.</p></div>{bc_cmp}{f5_bc_sections(bc, mm) if bc and mm else ""}{faq_block(bc_faqs)}{RISK_EXPLAINER}{NEWSLETTER}"""
-page("/best-broker-cash-rates/", f"Best broker cash sweep rates ({UPD.strftime('%B %Y')}) | {BRAND}",
-     "What Robinhood, Wealthfront, Betterment, Public, IBKR and Schwab pay on uninvested cash, and money market funds that beat a 0.01% default sweep.",
+page("/best-broker-cash-rates/", (f"Best Broker Cash Sweep Rates: Up to {bc[0]['rate_apy']}% ({UPD_S}) | {BRAND}" if bc else f"Best Broker Cash Sweep Rates ({UPD_S}) | {BRAND}"),
+     f"Broker cash sweep rates ({UPD_S}): Robinhood, Wealthfront, Betterment, Public, IBKR & Schwab, plus money market funds beating 0.01% sweeps.",
      body, h1="Best broker cash sweep rates", faqs=bc_faqs)
 
 # ---------- comparison pages generated from this week's CSV ----------
@@ -1418,8 +1418,8 @@ if TB and HY and tb13:
 <li>Promotional savings rates can end. Check the notes under each account.</li></ul>
 <p>See all <a href="/treasury-bills/">T-bill auction rates</a> and <a href="/savings/">savings rates</a>. Related: <a href="/t-bills-vs-money-market-funds/">T-bills vs money market funds</a> and <a href="/high-yield-savings-promo-vs-base-rate/">promo vs ongoing savings rates</a>.</p></div>
 {faq_block(tb_vs_faqs)}{related("/t-bills-vs-high-yield-savings/")}{RISK_EXPLAINER}{NEWSLETTER}"""
-    page("/t-bills-vs-high-yield-savings/", f"T-bill vs HYSA: rates (updated {UPD_S}) | {BRAND}",
-         f"This week's T-bill auction rates vs the top high-yield savings APYs, plus how state tax, access to your money and FDIC insurance compare.",
+    page("/t-bills-vs-high-yield-savings/", f"T-Bills vs HYSA: {tb_hi['rate_apy']}% vs {hy_top['rate_apy']}% ({UPD_S}) | {BRAND}",
+         f"As of {UPD_S}: T-bills up to {tb_hi['rate_apy']}% vs top high-yield savings at {hy_top['rate_apy']}% APY. State-tax math, liquidity, and FDIC coverage compared.",
          body, h1="T-bill vs HYSA", faqs=tb_vs_faqs)
 
 # 3) High-yield savings vs money market funds
@@ -2022,8 +2022,8 @@ if TB and MM:
 </div>
 {faq_block(tbmm_faqs)}{related("/t-bills-vs-money-market-funds/")}{RISK_EXPLAINER}{NEWSLETTER}'''
     page("/t-bills-vs-money-market-funds/",
-         f"T-bills vs money market funds: rates (updated {UPD_S}) | {BRAND}",
-         "This week's T-bill auction rates vs money market fund 7-day yields, including VUSXX and VMFXX, plus how term, access, safety and state tax compare.",
+         f"T-Bills vs Money Market Funds: {lead_tb['rate_apy']}% vs {lead_mm['rate_apy']}% ({UPD_S}) | {BRAND}",
+         f"As of {UPD_S}: {tbill_term(lead_tb)} T-bills pay {lead_tb['rate_apy']}% vs money market yields up to {lead_mm['rate_apy']}% (VUSXX, VMFXX). Term, access, safety & state tax.",
          body, h1="T-bills vs money market funds", faqs=tbmm_faqs)
 
 # 5) SPAXX vs VMFXX vs SWVXX — ticker head-to-head; /best-money-market-funds/ stays the hub.
@@ -3664,8 +3664,8 @@ _sf_body = (
     + related("/spaxx-vs-fzfxx/") + RISK_EXPLAINER + NEWSLETTER
 )
 page("/spaxx-vs-fzfxx/",
-     f"SPAXX vs FZFXX: which Fidelity core fund keeps more? ({MONTH}) | {BRAND}",
-     f"SPAXX yields {_pp_r(_sf_s)} and FZFXX {_pp_r(_sf_f)} this week. What each Fidelity fund holds, the state-tax difference, and using either as your core position.",
+     f"SPAXX vs FZFXX: {_pp_r(_sf_s)} vs {_pp_r(_sf_f)} ({UPD_S}) | {BRAND}",
+     f"As of {UPD_S}: SPAXX yields {_pp_r(_sf_s)} and FZFXX {_pp_r(_sf_f)}. What each Fidelity core fund holds, the 2025 state-tax split, and which keeps more.",
      _sf_body, h1="SPAXX vs FZFXX: which Fidelity core fund keeps more?", faqs=_sf_faqs)
 
 # ---- Coinbase vs Kraken USDC rewards ----
@@ -3758,8 +3758,8 @@ _ck_body = (
     + related("/coinbase-vs-kraken-usdc-rewards/") + RISK_EXPLAINER + NEWSLETTER
 )
 page("/coinbase-vs-kraken-usdc-rewards/",
-     f"Coinbase vs Kraken USDC rewards: rates and risks ({MONTH}) | {BRAND}",
-     f"Kraken advertises {_pp_r(_ck_k)} on flexible USDC and Coinbase pays {_pp_r(_ck_c)} to Coinbase One members. Neither is insured. How both compare with FDIC savings and T-bills.",
+     f"Coinbase vs Kraken USDC: {_pp_r(_ck_c)} vs {_pp_r(_ck_k)} ({UPD_S}) | {BRAND}",
+     f"As of {UPD_S}: Kraken advertises {_pp_r(_ck_k)} on flexible USDC; Coinbase pays {_pp_r(_ck_c)} (Coinbase One). Uninsured; compared with savings & T-bills.",
      _ck_body, h1="Coinbase vs Kraken USDC rewards: which pays more?", faqs=_ck_faqs)
 
 
@@ -3928,8 +3928,8 @@ _is_body = (
     + related("/interactive-brokers-vs-schwab-cash-interest/") + RISK_EXPLAINER + NEWSLETTER
 )
 page("/interactive-brokers-vs-schwab-cash-interest/",
-     f"Interactive Brokers vs Schwab: interest on cash ({MONTH}) | {BRAND}",
-     f"IBKR pays {_pp_r(_is_i)} on cash above $10,000; Schwab's default sweep pays {_pp_r(_is_s)} APY. What each pays on $10,000 to $100,000, and the fix at Schwab.",
+     f"IBKR vs Schwab Cash Rates: {_pp_r(_is_i)} vs {_pp_r(_is_s)} ({UPD_S}) | {BRAND}",
+     f"As of {UPD_S}: IBKR pays {_pp_r(_is_i)} above $10,000 vs Schwab's {_pp_r(_is_s)} default sweep. What each pays on $10k–$100k, plus the SWVXX fix.",
      _is_body, h1="Interactive Brokers vs Schwab: who pays more on cash?", faqs=_is_faqs)
 
 # ---- SoFi vs Ally savings (added 2026-11-22 daily build) ----
