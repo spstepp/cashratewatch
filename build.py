@@ -2511,7 +2511,7 @@ assert _fdlxx_body.count('<li><a href="/spaxx-vs-fzfxx/">SPAXX vs FZFXX</a></li>
 _fdlxx_body = _fdlxx_body.replace(faq_placeholder := (related("/fdlxx-vs-spaxx/") + RISK_EXPLAINER),
                                   faq_block(_fdlxx_faqs) + related("/fdlxx-vs-spaxx/") + RISK_EXPLAINER, 1)
 page("/fdlxx-vs-spaxx/",
-     f"FDLXX vs SPAXX: which Fidelity money market fund keeps more after state tax? ({MONTH}) | {BRAND}",
+     (f"FDLXX vs SPAXX: {_fx_pct(_fdlxx_apy)} vs {_spaxx_apy:.2f}% ({UPD_S}) | {BRAND}" if _spaxx_apy is not None else f"FDLXX vs SPAXX: {_fx_pct(_fdlxx_apy)} 7-Day Yield ({UPD_S}) | {BRAND}"),
      (f"FDLXX ({_fx_pct(_fdlxx_apy)}) vs SPAXX ({_spaxx_apy:.2f}%): same 0.42% fee, but FDLXX keeps more after state tax in CA, CT, and NY. Updated {UPD_S}." if _spaxx_apy is not None
       else f"FDLXX ({_fx_pct(_fdlxx_apy)}) vs SPAXX: same 0.42% fee, but FDLXX keeps more after state tax in CA, CT, and NY. Updated {UPD_S}."),
      _fdlxx_body, h1="FDLXX vs SPAXX: which Fidelity money market fund keeps more after state tax?", faqs=_fdlxx_faqs)
@@ -4883,7 +4883,7 @@ _BB = {
 }
 _bb_cd12 = sorted([r for r in CD if r["months"] == 12], key=lambda r: -r["rate"])
 def _bb_page(slug, ka, kb, h1, fits, faqs_extra, cd_note="", exclude_alts=(), lead_tail=None, rate_faq=None, safe_faq=None,
-             gap_note="", desc_tail=None, alts_above=False):
+             gap_note="", desc_tail=None, alts_above=False, title=None):
     A, B = _BB[ka], _BB[kb]
     ra, rb = _get_any(A["row"]), _get_any(B["row"])
     sa, sb = A["short"], B["short"]
@@ -4944,7 +4944,7 @@ def _bb_page(slug, ka, kb, h1, fits, faqs_extra, cd_note="", exclude_alts=(), le
             + related(slug) + RISK_EXPLAINER + NEWSLETTER)
     desc = ((f"{hi} pays {_pp_r(rh)} APY this week and {lo} pays {_pp_r(rl)}." if hi else f"{sa} and {sb} both pay {_pp_r(ra)} APY this week.")
             + (desc_tail or " Fees, support hours, withdrawal rules and the gap in dollars."))
-    page(slug, f"{h1} ({MONTH}) | {BRAND}", desc, body, h1=h1, faqs=faqs)
+    page(slug, title or f"{h1} ({MONTH}) | {BRAND}", desc, body, h1=h1, faqs=faqs)
     return dict(lead=lead_rate, hi=hi, pts=pts, d10=d10, d50=d50, cd=cd_p, faqs=faqs)
 
 _BB_AA = _bb_page("/amex-vs-ally-savings/", "amex", "ally", "Amex vs Ally savings: which pays more?",
@@ -4966,7 +4966,8 @@ _BB_CM = _bb_page("/capital-one-vs-marcus-savings/", "capone", "marcus", "Capita
      "<li><b>You already bank at Discover:</b> Capital One says Discover Bank deposits opened on or after May 18, 2025 count with your other Capital One deposits for FDIC limits.</li>"],
     ["Capital One's draw is branches and Caf\u00e9s; Marcus's is same-day transfers and 24/7 support.",
      [("Can I use an ATM with Capital One 360 Performance Savings?", "Not directly. Capital One says you can withdraw online or at a branch, but to use an ATM you first move the money to a checking account."),
-      ("How fast are Marcus savings transfers?", "Marcus processes transfers of $100,000 or less the same business day, by 5 pm ET, if you request them by 12 pm ET. It has no limit on the number of withdrawals.")]])
+      ("How fast are Marcus savings transfers?", "Marcus processes transfers of $100,000 or less the same business day, by 5 pm ET, if you request them by 12 pm ET. It has no limit on the number of withdrawals.")]],
+    title=f"Capital One vs Marcus Savings: {_pp_r(_get_any(_BB['capone']['row']))} vs {_pp_r(_get_any(_BB['marcus']['row']))} APY ({UPD_S}) | {BRAND}")
 
 _BB_AC = _bb_page("/amex-vs-capital-one-savings/", "amex", "capone", "Amex vs Capital One savings: which pays more?",
     ["<li><b>You want a branch or in-person help:</b> Capital One has branches and Caf\u00e9s. Amex works online and by phone.</li>",
@@ -5158,7 +5159,10 @@ _BB_ETM = _bb_page("/etrade-vs-marcus-savings/", "etrade", "marcus", "E*TRADE vs
     rate_faq=f"E*TRADE's {_ET_R} is fixed for six months from the day you open the account, then the variable base rate applies. Marcus's rate is variable and can change after you open the account. We recheck both every week.",
     safe_faq="E*TRADE Premium Savings is held at Morgan Stanley Private Bank, Member FDIC, and E*TRADE says its deposit program offers up to $500,000 of FDIC coverage on individual accounts ($1 million joint). Marcus deposits are FDIC-insured up to the legal limit per depositor, per bank, per ownership category.",
     gap_note=_ET_GAP,
-    desc_tail=" E*TRADE's rate is a 6-month promo for new accounts. Fees, transfers and the gap in dollars.")
+    desc_tail=" E*TRADE's rate is a 6-month promo for new accounts. Fees, transfers and the gap in dollars.",
+    title=(f"E*TRADE vs Marcus Savings: {_pp_r(_et)} promo vs {_pp_r(_mc)} APY ({UPD_S}) | {BRAND}"
+           if (lambda m: bool(m) and int(m.group(2)) == 6)(re.search(r"PROMO:\s*(\d+(?:\.\d+)?)%\s*for\s*(?:up to\s*)?(\d+)\s*months", _et.get("notes") or "", re.I))
+           else f"E*TRADE vs Marcus Savings: {_pp_r(_et)} vs {_pp_r(_mc)} APY ({UPD_S}) | {BRAND}"))
 
 _HB_LUMP = (f"<li><b>You're parking a lump sum you won't add to:</b> after the first three statement cycles, a cycle without $250 in deposits drops Happen Bank to {_HB_STD_R}"
             + (f", below Marcus's {_MC_R}. Marcus has no deposit rule.</li>" if _hb_s and _HB_STD < _mc["rate"] else ". Marcus has no deposit rule.</li>"))
@@ -5969,6 +5973,7 @@ page("/everbank-vs-synchrony-savings/",
 srcs = sorted({re.sub(r"^https?://([^/]+).*", r"\1", r["source_url"]) for r in SHOWN})
 page("/about/", f"About {BRAND}", f"{BRAND} is a weekly-updated comparison of where US savers can park cash, with plain risk labels.",
  f"""<div class="prose"><p class="lead">{BRAND} answers one question: where should cash sit this week?</p>
+""" + ((lambda r: f'<p>Looking for the 12-month T-bill rate? The latest 52-week auction cleared at {r["rate_apy"]}%. Every term is on <a href="/treasury-bills/">T-bill rates today</a>.</p>' if r else '<p>Looking for the 12-month T-bill rate? Every term is on <a href="/treasury-bills/">T-bill rates today</a>.</p>')(get("US T-Bill 52-week"))) + f"""
 <p>Every week we check the published rates for <a href="/savings/">high-yield savings accounts</a>, <a href="/money-market/">money market funds</a>, <a href="/broker-cash/">broker cash accounts</a>, <a href="/treasury-bills/">T-bill auctions</a>, <a href="/cd-rates/">CDs</a>, and <a href="/usdc-rewards/">USDC rewards</a>. We put them in one table with a plain risk label, so you can see the trade-off between yield and safety at a glance.</p>
 <h2>How we collect rates</h2><ul><li>Each rate is read from the provider's public website or official data, for example TreasuryDirect for US Treasury bill auctions. Every row links to its source.</li>
 <li>If we can't read a rate directly, we leave it out. We never estimate or fill in a number.</li><li>Promotional rates, balance tiers and subscription requirements are noted under each name.</li></ul>
