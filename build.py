@@ -144,6 +144,29 @@ def pct(name, default="n/a"):
 def best(cat):
     rs = [r for r in SHOWN if r["category"] == cat]; return rs[0] if rs else None
 
+# FDLXX is tracked separately so it doesn't change the main rate table or rates.json.
+# Validate before updating history or replacing the previous site output.
+FDLXX_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fdlxx_seed.csv")
+def load_fdlxx(path):
+    try:
+        with open(path, newline="", encoding="utf-8") as fh:
+            rows = list(csv.reader(fh, strict=True))
+        if len(rows) != 2 or rows[0] != ["yield_7day", "as_of"] or len(rows[1]) != 2:
+            raise ValueError("expected header yield_7day,as_of and exactly one data row")
+        y, d = rows[1]
+        if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", y) or not 0 <= float(y) <= 100:
+            raise ValueError("yield_7day must be a percentage from 0 to 100, without a % sign")
+        if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", d):
+            raise ValueError("as_of must be a date in YYYY-MM-DD format")
+        return float(y), datetime.strptime(d, "%Y-%m-%d").strftime("%b %-d, %Y")
+    except (OSError, UnicodeError, csv.Error, ValueError) as ex:
+        raise SystemExit(f"Error: cannot read FDLXX data from {path}: {ex}")
+
+_fdlxx_apy, _fdlxx_asof = load_fdlxx(FDLXX_CSV)
+_CIT_TIER_RE = r"\$([0-9]+(?:,[0-9]{3})*)\+ for [\d.]+% \((\d+(?:\.\d+)?)% below\)"
+if not any(r["name"] == "CIT Bank Platinum Savings" and re.search(_CIT_TIER_RE, r.get("notes") or "") for r in ALL):
+    raise SystemExit("Error: cannot read the CIT Bank Platinum Savings balance tier from its notes in the rates CSV; expected text like '$400+ for 3.75% (0.25% below)'.")
+
 # ---------- rate history (real points only; never interpolated) ----------
 HIST_FIELDS = ["date", "name", "category", "rate_apy"]
 def update_history(path, rows):
@@ -2429,8 +2452,7 @@ page("/state-tax-free-money-market-funds/",
      f"VUSXX: 100% US gov income in 2025 (meets CA/CT/NY rule); SPAXX: 50.90%. After-tax yields for VUSXX, SNSXX, SPAXX and more, updated {UPD_S}.",
      _stf_body, h1="State-tax-free money market funds: VUSXX, SNSXX and what you keep after state tax", faqs=_stf_faqs)
 
-# FDLXX vs SPAXX refresh (Tina, 2026-12-23). FDLXX 7-day yield read Dec 28, 2026; SPAXX from SHOWN.
-_fdlxx_apy = 3.84
+# FDLXX vs SPAXX refresh (Tina, 2026-12-23). FDLXX 7-day yield and as-of date from fdlxx_seed.csv; SPAXX from SHOWN.
 _fx_spaxx = get("Fidelity Government Money Market (SPAXX)")
 _spaxx_apy = _fx_spaxx["rate"] if _fx_spaxx else None
 _fx_gov_f, _fx_gov_s = 0.9867, 0.5090   # 2025 income from US government securities; FDLXX met the CA/CT/NY 50% test, SPAXX did not
@@ -2447,10 +2469,29 @@ if _spaxx_apy is not None:
     _fx_s = _fx_pct(_spaxx_apy)
 else:
     _fx_s = "n/a"
+def _fx_cmp(a, b):
+    a2, b2 = float(f"{a:.2f}"), float(f"{b:.2f}")
+    return (a2 > b2) - (a2 < b2)
+
+_fx_lead_cmp = "and this week pays a little more"
+_fx_gap_html = ""
+if _spaxx_apy is not None:
+    _fx_lead_cmp = {1: "and this week pays a little more", 0: "and this week pays the same", -1: "and this week pays a little less"}[_fx_cmp(_fdlxx_apy, _spaxx_apy)]
+    _fx_signs = [_fx_cmp(_fdlxx_apy, _spaxx_apy), _fx_cmp(_fx_k5f, _fx_k5s), _fx_cmp(_fx_k9f, _fx_k9s)]
+    if all(v > 0 for v in _fx_signs):
+        _fx_gap_html = f'<p>On $50,000 for a year at these yields, before federal tax, that is roughly ${_fx_d0:,.0f} more with FDLXX in a no-tax state, about ${_fx_d5:,.0f} more at a 5% state rate, and about ${_fx_d9:,.0f} more at 9.3% in California, Connecticut or New York.</p>'
+    else:
+        _fx_parts = ["the same with either fund" if v == 0 else f"${abs(d):,.0f} more with {'FDLXX' if v > 0 else 'SPAXX'}"
+                     for v, d in zip(_fx_signs, (_fx_d0, _fx_d5, _fx_d9))]
+        _fx_gap_html = f'<p>On $50,000 for a year at these yields, before federal tax, that is {_fx_parts[0]} in a no-tax state, {_fx_parts[1]} at a 5% state rate, and {_fx_parts[2]} at 9.3% in California, Connecticut or New York.</p>'
+_fx_meta_tail = ("holdings and state tax compared"
+                 if _spaxx_apy is not None and _fx_signs[2] <= 0
+                 else "but FDLXX keeps more after state tax in CA, CT, and NY")
+
 _fdlxx_tbl = kv_table(
     ["", "FDLXX", "SPAXX"],
     [
-        ["7-day yield (as of Dec 28, 2026)", _fx_pct(_fdlxx_apy), _fx_s],
+        [f"7-day yield (as of {_fdlxx_asof})", _fx_pct(_fdlxx_apy), _fx_s],
         ["Expense ratio", "0.42%", "0.42%"],
         ["Minimum", "$0", "$0"],
         ["2025 income from US government securities", "98.67%", "50.90%"],
@@ -2462,19 +2503,19 @@ _fdlxx_tbl = kv_table(
 )
 _fdlxx_body = (
     '<div class="prose">'
-    '<p class="lead">SPAXX (Fidelity Government Money Market) is the cash fund many Fidelity customers end up holding. FDLXX (Fidelity Treasury Only Money Market) charges the same 0.42% expense ratio, has the same $0 minimum, and this week pays a little more. The bigger gap shows up at tax time: FDLXX holds almost nothing but US Treasuries, while SPAXX also holds agency debt and repurchase agreements, and that changes how much of its income your state can tax.</p>'
+    f'<p class="lead">SPAXX (Fidelity Government Money Market) is the cash fund many Fidelity customers end up holding. FDLXX (Fidelity Treasury Only Money Market) charges the same 0.42% expense ratio, has the same $0 minimum, {_fx_lead_cmp}. The bigger gap shows up at tax time: FDLXX holds almost nothing but US Treasuries, while SPAXX also holds agency debt and repurchase agreements, and that changes how much of its income your state can tax.</p>'
     '<p>Not tax or financial advice. Your state\'s rules and your own tax rate decide the real number.</p>'
     f'<p class="upd">Updated {UPD_S}</p>'
     '<h2>The numbers this week</h2></div>'
     + _fdlxx_tbl
     + '<div class="prose">'
-    + (f'<p>On $50,000 for a year at these yields, before federal tax, that is roughly ${_fx_d0:,.0f} more with FDLXX in a no-tax state, about ${_fx_d5:,.0f} more at a 5% state rate, and about ${_fx_d9:,.0f} more at 9.3% in California, Connecticut or New York.</p>' if _spaxx_apy is not None else "")
+    + _fx_gap_html
     + '<h2>Why the gap is bigger in California, Connecticut and New York</h2>'
     '<p>Most states exempt the part of a fund\'s dividends that came from US government securities. California, Connecticut and New York add a condition: at least 50% of the fund\'s assets must be in US government obligations at the end of each quarter. Fidelity reported that SPAXX did not meet that test for 2025, so in those three states all of its 2025 dividends are state-taxable, not just half. FDLXX met it.</p>'
-    '<h2>What\'s in each fund (Oct 31, 2026)</h2>'
+    '<h2>What\'s in each fund (Nov 30, 2026)</h2>'
     '<ul>'
-    '<li><b>FDLXX:</b> Treasury bills 87.63%, Treasury coupons 14.21% (net other assets -1.84%).</li>'
-    '<li><b>SPAXX:</b> Treasury bills 36.75%, agency floating-rate securities 22.11%, government repurchase agreements 28.66%, Treasury coupons 7.91%, TIPS 5.28%.</li>'
+    '<li><b>FDLXX:</b> Treasury bills 90.45%, Treasury coupons 14.62% (net other assets -5.07%).</li>'
+    '<li><b>SPAXX:</b> Treasury bills 38.50%, government repurchase agreements 28.39%, agency floating-rate securities 21.39%, Treasury coupons 7.88%, agency fixed-rate securities 4.95%.</li>'
     '</ul>'
     '<p>Both keep a $1.00 share price and are SIPC-covered as brokerage holdings, not FDIC-insured. Both are government money market funds, so the credit risk difference is small; the practical difference is state tax.</p>'
     '<h2>Who should care</h2>'
@@ -2490,7 +2531,7 @@ _fdlxx_body = (
     '<li><a href="/best-money-market-funds/">Best money market funds this week</a></li>'
     '<li><a href="/t-bills-vs-money-market-funds/">T-bills vs money market funds</a></li>'
     '</ul>'
-    f'<p>Sources: Fidelity fund pages for FDLXX (yield as of Dec 28, 2026) and SPAXX (yield from the CashRate Watch {UPD_S} refresh; holdings as of Oct 31, 2026); Fidelity, "2025 Percentage of Income from U.S. Government Securities." Yields change daily; the 2025 percentages change once a year.</p>'
+    f'<p>Sources: Fidelity fund pages for FDLXX (yield as of {_fdlxx_asof}) and SPAXX (yield from the CashRate Watch {UPD_S} refresh; holdings as of Nov 30, 2026); Fidelity, "2025 Percentage of Income from U.S. Government Securities." Yields change daily; the 2025 percentages change once a year.</p>'
     '</div>'
     + related("/fdlxx-vs-spaxx/") + RISK_EXPLAINER + NEWSLETTER
 )
@@ -2501,7 +2542,7 @@ _fx_v = (f"Vanguard fund with a 0.07% expense ratio, $3,000 minimum, and {_fx_vu
 _fdlxx_faqs = [
     ("How does FDLXX compare to VUSXX?",
      "Both are Treasury-only money market funds that passed the 2025 California, Connecticut, and New York 50% US-government asset test (FDLXX 98.67%, VUSXX 100%). "
-     f"FDLXX is a Fidelity fund with a 0.42% expense ratio, $0 minimum, and {_fx_pct(_fdlxx_apy)} 7-day yield (as of Dec 28, 2026). "
+     f"FDLXX is a Fidelity fund with a 0.42% expense ratio, $0 minimum, and {_fx_pct(_fdlxx_apy)} 7-day yield (as of {_fdlxx_asof}). "
      f"VUSXX is a {_fx_v}. "
      "Vanguard's lower fee usually gives VUSXX a higher yield, while FDLXX fits inside a Fidelity account with no $3,000 minimum."),
     ("Is FDLXX exempt from state income tax?",
@@ -2524,7 +2565,7 @@ _fdlxx_body = _fdlxx_body.replace(faq_placeholder := (related("/fdlxx-vs-spaxx/"
                                   faq_block(_fdlxx_faqs) + related("/fdlxx-vs-spaxx/") + RISK_EXPLAINER, 1)
 page("/fdlxx-vs-spaxx/",
      (f"FDLXX vs SPAXX: {_fx_pct(_fdlxx_apy)} vs {_spaxx_apy:.2f}% ({UPD_S}) | {BRAND}" if _spaxx_apy is not None else f"FDLXX vs SPAXX: {_fx_pct(_fdlxx_apy)} 7-Day Yield ({UPD_S}) | {BRAND}"),
-     (f"FDLXX ({_fx_pct(_fdlxx_apy)}) vs SPAXX ({_spaxx_apy:.2f}%): same 0.42% fee, but FDLXX keeps more after state tax in CA, CT, and NY. Updated {UPD_S}." if _spaxx_apy is not None
+     (f"FDLXX ({_fx_pct(_fdlxx_apy)}) vs SPAXX ({_spaxx_apy:.2f}%): same 0.42% fee, {_fx_meta_tail}. Updated {UPD_S}." if _spaxx_apy is not None
       else f"FDLXX ({_fx_pct(_fdlxx_apy)}) vs SPAXX: same 0.42% fee, but FDLXX keeps more after state tax in CA, CT, and NY. Updated {UPD_S}."),
      _fdlxx_body, h1="FDLXX vs SPAXX: which Fidelity money market fund keeps more after state tax?", faqs=_fdlxx_faqs)
 
@@ -5208,8 +5249,12 @@ _BB_HBM = _bb_page("/lendingclub-vs-marcus-savings/", "happen", "marcus", "Lendi
 _CIT_ROW = "CIT Bank Platinum Savings"
 _cit = _get_any(_CIT_ROW)
 _CIT_R = _pp_r(_cit)
-_cit_t = re.search(r"\$([\d,]+)\+ for [\d.]+% \((\d+(?:\.\d+)?)% below\)", _cit.get("notes") or "")
-_CIT_MIN = f"${_cit_t.group(1)}" if _cit_t else "$5,000"
+if not _cit:
+    raise SystemExit("Error: cannot read the CIT Bank Platinum Savings balance tier: CIT row is missing from the rates CSV.")
+_cit_t = re.search(_CIT_TIER_RE, _cit.get("notes") or "")
+if not _cit_t:
+    raise SystemExit("Error: cannot read the CIT Bank Platinum Savings balance tier from its notes in the rates CSV; expected text like '$400+ for 3.75% (0.25% below)'.")
+_CIT_MIN = f"${_cit_t.group(1)}"
 _CIT_LOW = float(_cit_t.group(2)) if _cit_t else None
 _CIT_LOW_R = f"{_CIT_LOW:.2f}%" if _cit_t else "a much lower rate"
 _cit_d = re.search(r"accurate as of (\d{4}-\d{2}-\d{2})", _cit.get("notes") or "")
@@ -5219,7 +5264,7 @@ _BB["cit"] = dict(row=_CIT_ROW, short="CIT", col="CIT Bank Platinum Savings",
     support="Phone and online; check CIT's site for hours",
     access="Online and mobile app", moves="Fund it by electronic transfer, mail-in check or wire",
     features=f"Tiered rate paid on the whole balance: {_CIT_R} at {_CIT_MIN} or more, {_CIT_LOW_R} below; CIT Bank is a division of First Citizens Bank",
-    src="CIT Bank Platinum Savings page", read="Dec 3, 2026")
+    src="CIT Bank Platinum Savings page", read="Dec 29, 2026")
 _CIT_GAP = (f" That assumes a CIT balance of {_CIT_MIN} or more. Under {_CIT_MIN}, CIT pays {_CIT_LOW_R} and Marcus pays more."
             if _cit_t and _CIT_LOW < _mc["rate"] and _cit["rate"] > _mc["rate"] else "")
 _BB_CTM = _bb_page("/cit-bank-vs-marcus-savings/", "cit", "marcus", "CIT Bank vs Marcus savings: which pays more?",
@@ -6052,9 +6097,18 @@ _F6_B1 = {
 # "Rates are from ..." note on the Barclays, Raisin, everbank-vs-synchrony and SoFi pages replaced by the shared note.
 _CIT_ALLY_LOW = (f" If your savings will stay under {_CIT_MIN}, Ally pays more."
                  if _CIT_LOW is not None and _al["rate"] > _CIT_LOW else "")
+from decimal import Decimal as _CitDecimal, ROUND_HALF_UP as _CitRound
+_cit_mc_c = _CitDecimal(str(_cit["rate"])).quantize(_CitDecimal("0.01"), rounding=_CitRound)
+_cit_mc_m = _CitDecimal(str(_mc["rate"])).quantize(_CitDecimal("0.01"), rounding=_CitRound)
+if _cit_mc_c == _cit_mc_m:
+    _CIT_MC_DETAIL = f"Marcus pays more on balances under {_CIT_MIN}. From {_CIT_MIN} up, both pay {_CIT_R}."
+elif _cit_mc_c > _cit_mc_m:
+    _CIT_MC_DETAIL = f"Marcus pays more on balances under {_CIT_MIN}. From {_CIT_MIN} up, CIT pays more."
+else:
+    _CIT_MC_DETAIL = f"Marcus pays more at any balance."
 _F6_B23 = {
  "cit-bank-vs-ally-savings": f"<div class=\"prose f6\"><h2>CIT Platinum Savings and Ally savings: account details side by side</h2>\n<p>CIT Bank's Platinum Savings needs at least $100 to open. CIT says there are no account opening fees and no monthly service fees. You can fund it by electronic transfer, mail-in check or wire, and CIT says opening takes about five minutes on a computer or phone. The rate depends on balance: CIT pays its higher rate on the whole balance once it reaches {_CIT_MIN}, and a much lower rate below that. CIT Bank is a division of First-Citizens Bank &amp; Trust Company, and CIT says deposits at First Citizens and its divisions are added together when working out FDIC coverage. You manage the account in CIT Bank's mobile app.</p>\n<p>Ally Bank savings has no minimum balance requirement and no monthly maintenance fee, and Ally pays the same rate on any balance. Ally does limit certain withdrawals and transfers to 10 per statement cycle. Going over costs nothing, but Ally says it may close an account that does so more than occasionally. Ally's savings buckets, recurring transfers and round ups from an Ally spending account help split savings into goals.</p>\n<p>CIT lets you open with $100, but you need {_CIT_MIN} to earn its top rate.{_CIT_ALLY_LOW}</p></div>",
- "cit-bank-vs-marcus-savings": f"<div class=\"prose f6\"><h2>CIT Platinum Savings and Marcus Online Savings: account details side by side</h2>\n<p>To open CIT Platinum Savings you need a minimum of $100, and you can fund it with an electronic transfer, a mail-in check or a wire. CIT lists no account opening or monthly service fees. Its rate is tiered by end-of-day balance, with the higher rate only once the balance reaches {_CIT_MIN}. CIT Bank is a division of First-Citizens Bank &amp; Trust Company, Member FDIC.</p>\n<p>Marcus by Goldman Sachs says Online Savings has no fees and no minimum deposit, and that opening it needs no credit check. Marcus charges no fees for transfers to or from the account, though the other bank might. Transfers of $100,000 or less requested by 12 pm ET on a business day are processed by 5 pm ET the same day, most ACH transfers go through within 24 hours, and wires are available. Marcus says there is currently no limit on withdrawals or transfers, and it notes that maximum balance limits apply.</p>\n<p>Marcus lets you start with any amount and pays one rate on it. At CIT, a balance under {_CIT_MIN} earns the lower tier, so the size of your balance decides which account pays more.</p></div>",
+ "cit-bank-vs-marcus-savings": f"<div class=\"prose f6\"><h2>CIT Platinum Savings and Marcus Online Savings: account details side by side</h2>\n<p>To open CIT Platinum Savings you need a minimum of $100, and you can fund it with an electronic transfer, a mail-in check or a wire. CIT lists no account opening or monthly service fees. Its rate is tiered by end-of-day balance, with the higher rate only once the balance reaches {_CIT_MIN}. CIT Bank is a division of First-Citizens Bank &amp; Trust Company, Member FDIC.</p>\n<p>Marcus by Goldman Sachs says Online Savings has no fees and no minimum deposit, and that opening it needs no credit check. Marcus charges no fees for transfers to or from the account, though the other bank might. Transfers of $100,000 or less requested by 12 pm ET on a business day are processed by 5 pm ET the same day, most ACH transfers go through within 24 hours, and wires are available. Marcus says there is currently no limit on withdrawals or transfers, and it notes that maximum balance limits apply.</p>\n<p>Marcus lets you start with any amount and pays one rate on it. {_CIT_MC_DETAIL}</p></div>",
  "lendingclub-vs-ally-savings": "<div class=\"prose f6\"><h2>Happen Bank LevelUp Savings and Ally savings: account details side by side</h2>\n<p>LendingClub's savings account is now Happen Bank LevelUp Savings. Happen says you can open it with $0 and that there is no minimum balance to maintain. It lists no account fees, free transfers and unlimited ATM fee rebates, which reimburse fees other banks charge when you take out cash. New LevelUp Savings accounts get a 0.40 percentage point APY Boost for six months from the opening date, with no promo code needed and one boost per person. After that, the LevelUp rate needs at least $250 in deposits each statement cycle; otherwise the Standard Rate applies. Happen Bank deposits are FDIC-insured up to $250,000.</p>\n<p>Ally Bank savings also has no monthly maintenance fees and no minimum balance. Its rule is on the way out: certain withdrawals and transfers are limited to 10 per statement cycle, with no fee for going over but possible closure if it happens more than occasionally. Ally offers 24/7 support.</p>\n<p>Happen rewards money coming in, through the monthly deposit rule. Ally limits money going out. If you save a steady amount each month and rarely withdraw, Happen's rule is easy to meet.</p><p>ATM access also differs. Happen promises unlimited rebates of ATM fees charged by other banks. Ally savings is built around transfers and app deposits rather than an ATM card, and its savings page does not mention ATM fee rebates. If you take cash out at ATMs often, Happen's rebate is the perk to weigh.</p></div>",
  "lendingclub-vs-marcus-savings": "<div class=\"prose f6\"><h2>Happen Bank LevelUp Savings and Marcus Online Savings: account details side by side</h2>\n<p>Happen Bank, formerly LendingClub, offers LevelUp Savings with no minimum opening deposit and no minimum balance. It lists no account fees, free transfers and unlimited ATM fee rebates. New customers can get a 0.40 percentage point APY Boost for the first six months, and the boost starts the day the account opens even if you deposit later. Happen says the boost amount stays the same during those six months even if the underlying rate changes. Keeping the LevelUp rate afterwards depends on depositing at least $250 a month.</p>\n<p>Marcus Online Savings has no fees, no minimum deposit and no credit check to open. Marcus processes transfers of $100,000 or less made by 12 pm ET on a business day by 5 pm ET that day, charges no transfer fees of its own, and says there is currently no limit on withdrawals or transfers. A referral can give you and a friend new to Marcus a 1.00% APY boost for 3 months.</p>\n<p>Neither account asks for a minimum deposit. The difference is ongoing: Happen ties its better rate to monthly deposits after the promo, while Marcus has no deposit rule and no stated withdrawal limit.</p><p>For moving large sums, Marcus spells out its timing: transfers of $100,000 or less requested by noon Eastern on a business day go through by 5 pm Eastern that day. Happen says transfers are free but does not give a processing time on its savings page. Happen does list chat, phone and email support, and its app handles deposits from your phone.</p></div>",
  "synchrony-vs-amex-savings": "<div class=\"prose f6\"><h2>Synchrony High Yield Savings and Amex savings: account details side by side</h2>\n<p>Synchrony Bank High Yield Savings needs no minimum deposit and no minimum balance, and it has no monthly fees. You can ask for an optional ATM card and withdraw cash at ATMs showing the Plus or Accel logos. Synchrony doesn't charge its own ATM fee and refunds domestic ATM fees charged by other institutions, up to $5.00 per statement cycle. It charges no fee to transfer money to or from the account, but an outgoing wire costs $25.00. Mobile check deposits are limited to $2,000.00 a day per account, and you can also mail a check. Checks aren't available with the High Yield Savings account.</p>\n<p>Amex High Yield Savings, from American Express National Bank, needs no minimum balance to open, avoid a fee or earn its APY, and lists no monthly fees. Its phone support is open 24/7. You can start a transfer to or from an outside bank at any time online or by phone, but one started after 7:00 PM Eastern Time, or on a non-business day, begins processing on the next business day. Amex counts business days as Monday to Friday, excluding holidays.</p>\n<p>Synchrony is the one of the two that offers an ATM card for savings. Amex is the one with round-the-clock phone support.</p></div>",
