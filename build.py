@@ -2103,10 +2103,22 @@ if all(t in _by_t for t in _core):
         exp_bit = ""
         if "see fund page" not in (vu_exp + vm_exp):
             exp_bit = f" and has a lower expense ratio ({vu_exp} vs {vm_exp})"
+        from decimal import Decimal, ROUND_HALF_UP
+        vu_r2 = Decimal(vu['rate_apy'].strip()).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+        vm_r2 = Decimal(vm['rate_apy'].strip()).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+        if vu_r2 == vm_r2:
+            vu_tie = vu['rate_apy'] if vu['rate_apy'] == vm['rate_apy'] else f"{vu_r2:.2f}"
+            vu_cmp = f"pays the same as VMFXX this week ({e(vu_tie)}%){exp_bit}"
+        elif vu_r2 < vm_r2:
+            vu_lower_exp = exp_bit.replace(" and has ", " but has ", 1) if exp_bit else ""
+            vu_cmp = (f"yields less than VMFXX this week "
+                      f"({e(vu['rate_apy'])}% vs {e(vm['rate_apy'])}%){vu_lower_exp}")
+        else:
+            vu_cmp = (f"out-yields VMFXX this week "
+                      f"({e(vu['rate_apy'])}% vs {e(vm['rate_apy'])}%){exp_bit}")
         vu_sec = (
             "<h2>VMFXX vs VUSXX (the sibling switch)</h2>\n"
-            f"<p>{e(ticker(vu['name']))}, Vanguard's Treasury fund, out-yields VMFXX this week "
-            f"({e(vu['rate_apy'])}% vs {e(vm['rate_apy'])}%){exp_bit}. Moving from the settlement fund to "
+            f"<p>{e(ticker(vu['name']))}, Vanguard's Treasury fund, {vu_cmp}. Moving from the settlement fund to "
             f"{e(ticker(vu['name']))} means buying a separate fund ({e(vu['min_deposit'])} minimum) "
             "and selling it when you need the cash.</p>\n"
         )
@@ -2417,8 +2429,8 @@ page("/state-tax-free-money-market-funds/",
      f"VUSXX: 100% US gov income in 2025 (meets CA/CT/NY rule); SPAXX: 50.90%. After-tax yields for VUSXX, SNSXX, SPAXX and more, updated {UPD_S}.",
      _stf_body, h1="State-tax-free money market funds: VUSXX, SNSXX and what you keep after state tax", faqs=_stf_faqs)
 
-# FDLXX vs SPAXX refresh (Tina, 2026-12-23). FDLXX 7-day yield read Dec 22, 2026; SPAXX from SHOWN.
-_fdlxx_apy = 3.81
+# FDLXX vs SPAXX refresh (Tina, 2026-12-23). FDLXX 7-day yield read Dec 28, 2026; SPAXX from SHOWN.
+_fdlxx_apy = 3.84
 _fx_spaxx = get("Fidelity Government Money Market (SPAXX)")
 _spaxx_apy = _fx_spaxx["rate"] if _fx_spaxx else None
 _fx_gov_f, _fx_gov_s = 0.9867, 0.5090   # 2025 income from US government securities; FDLXX met the CA/CT/NY 50% test, SPAXX did not
@@ -2438,7 +2450,7 @@ else:
 _fdlxx_tbl = kv_table(
     ["", "FDLXX", "SPAXX"],
     [
-        ["7-day yield (as of Dec 22, 2026)", _fx_pct(_fdlxx_apy), _fx_s],
+        ["7-day yield (as of Dec 28, 2026)", _fx_pct(_fdlxx_apy), _fx_s],
         ["Expense ratio", "0.42%", "0.42%"],
         ["Minimum", "$0", "$0"],
         ["2025 income from US government securities", "98.67%", "50.90%"],
@@ -2478,7 +2490,7 @@ _fdlxx_body = (
     '<li><a href="/best-money-market-funds/">Best money market funds this week</a></li>'
     '<li><a href="/t-bills-vs-money-market-funds/">T-bills vs money market funds</a></li>'
     '</ul>'
-    f'<p>Sources: Fidelity fund pages for FDLXX (yield as of Dec 22, 2026) and SPAXX (yield from the CashRate Watch {UPD_S} refresh; holdings as of Oct 31, 2026); Fidelity, "2025 Percentage of Income from U.S. Government Securities." Yields change daily; the 2025 percentages change once a year.</p>'
+    f'<p>Sources: Fidelity fund pages for FDLXX (yield as of Dec 28, 2026) and SPAXX (yield from the CashRate Watch {UPD_S} refresh; holdings as of Oct 31, 2026); Fidelity, "2025 Percentage of Income from U.S. Government Securities." Yields change daily; the 2025 percentages change once a year.</p>'
     '</div>'
     + related("/fdlxx-vs-spaxx/") + RISK_EXPLAINER + NEWSLETTER
 )
@@ -2489,7 +2501,7 @@ _fx_v = (f"Vanguard fund with a 0.07% expense ratio, $3,000 minimum, and {_fx_vu
 _fdlxx_faqs = [
     ("How does FDLXX compare to VUSXX?",
      "Both are Treasury-only money market funds that passed the 2025 California, Connecticut, and New York 50% US-government asset test (FDLXX 98.67%, VUSXX 100%). "
-     f"FDLXX is a Fidelity fund with a 0.42% expense ratio, $0 minimum, and {_fx_pct(_fdlxx_apy)} 7-day yield (as of Dec 22, 2026). "
+     f"FDLXX is a Fidelity fund with a 0.42% expense ratio, $0 minimum, and {_fx_pct(_fdlxx_apy)} 7-day yield (as of Dec 28, 2026). "
      f"VUSXX is a {_fx_v}. "
      "Vanguard's lower fee usually gives VUSXX a higher yield, while FDLXX fits inside a Fidelity account with no $3,000 minimum."),
     ("Is FDLXX exempt from state income tax?",
